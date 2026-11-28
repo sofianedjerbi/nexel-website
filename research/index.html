@@ -198,6 +198,17 @@ fixes (17 of 18).</p>
 gradient-cosine split rule (it detects convergence, not conflict), a circular reward-kind experiment, a result that came
 from a tie-break.</p></section><section class="panel paper" id="06-references"><h2><a class="anchor" href="#06-references">References</a></h2><ul class="notes"><li>Alegre, Bazzan, da Silva (2022). Optimistic Linear Support and Successor Features as a Basis for Optimal Policy Transfer (SFOLS). ICML.</li><li>Amodei et al. (2016). Concrete Problems in AI Safety. arXiv:1606.06565.</li><li>Barreto et al. (2017). Successor Features for Transfer in Reinforcement Learning. NeurIPS.</li><li>Borsa et al. (2019). Universal Successor Features Approximators (USFA). ICLR.</li><li>Cai et al. (2024). GROOT: Learning to Follow Instructions by Watching Gameplay Videos. ICLR.</li><li>CraftUtopia (2026). An LLM-based Multi-Agent System for Collaborative Construction in Minecraft. AAMAS demo track, ifaamas.org/Proceedings/aamas2026/pdfs/PUIJ7087.pdf.</li><li>Hafner (2022). Benchmarking the Spectrum of Agent Capabilities (Crafter). ICLR.</li><li>JARVIS-VLA (2025). Post-training vision-language models to play visual games with keyboard and mouse. ACL Findings; arXiv:2503.16365.</li><li>Lifshitz et al. (2023). STEVE-1: A Generative Model for Text-to-Behavior in Minecraft. NeurIPS.</li><li>Ng, Harada, Russell (1999). Policy invariance under reward transformations: theory and application to reward shaping. ICML.</li><li>Wang et al. (2023). Voyager: An Open-Ended Embodied Agent with Large Language Models. arXiv:2305.16291.</li><li>White et al. (2025). Collaborating Action by Action: a multi-agent LLM framework for embodied reasoning (Mindcraft). arXiv:2504.17950.</li></ul></section></div></div>
 </main>
+<script>(() => {   // the section being read, lit in the contents: the last one whose top is past 30% of the window
+  const links = [...document.querySelectorAll(".rtoc a")];
+  const secs = links.map(a => document.getElementById(a.hash.slice(1)));
+  const light = () => {
+    let k = 0;
+    secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= innerHeight * 0.3) k = i; });
+    links.forEach((a, i) => a.classList.toggle("on", i === k));
+  };
+  addEventListener("scroll", light, { passive: true });
+  light();
+})();</script>
 <footer class="foot"><div class="wrap">
 <p>Nexel Worlds is made by <a href="https://github.com/sofianedjerbi">sofianedjerbi</a>. Code: <a href="https://github.com/sofianedjerbi/nexel-worlds">nexel-worlds</a> (the game) and <a href="https://github.com/sofianedjerbi/nexel-agent">nexel-agent</a> (the AI players).</p>
 <p>Art: Sprout Lands by <a href="https://cupnooble.itch.io/">Cup Nooble</a>. The pictures on this site are screenshots of the game.</p>

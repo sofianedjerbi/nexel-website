@@ -293,7 +293,18 @@ def research():
 <a href="{src}">data and history</a></p></section>
 <div class="rgrid"><nav class="rtoc" aria-label="Contents"><div class="eyebrow">Contents</div><ol>{toc}</ol></nav>
 <div class="rmain">{content}</div></div>
-</main>"""
+</main>
+<script>(() => {{   // the section being read, lit in the contents: the last one whose top is past 30% of the window
+  const links = [...document.querySelectorAll(".rtoc a")];
+  const secs = links.map(a => document.getElementById(a.hash.slice(1)));
+  const light = () => {{
+    let k = 0;
+    secs.forEach((s, i) => {{ if (s && s.getBoundingClientRect().top <= innerHeight * 0.3) k = i; }});
+    links.forEach((a, i) => a.classList.toggle("on", i === k));
+  }};
+  addEventListener("scroll", light, {{ passive: true }});
+  light();
+}})();</script>"""
     (ROOT / "research" / "index.html").write_text(page("Research · Nexel Worlds", body, "../",
                                                        "Research notes on Nexel Worlds' AI player: what failed, why, and the theory for what is next.",
                                                        "research"))
