@@ -16,7 +16,7 @@ BOXES = [  # (x, y, w, h, name, what, fill, dashed)
     (366, 48, 150, 80, "Architect", "draws its home", CREAM, False),
     (656, 48, 150, 80, "Voice", "talks", CREAM, False),
     (76, 214, 140, 72, "Itself", "688: you, pack, goal", CREAM, False),
-    (76, 330, 140, 72, "The land", "21x21 tiles", CREAM, False),
+    (76, 330, 140, 72, "The land", "21x21 tile codes", CREAM, False),
     (226, 214, 110, 72, "128", "itself, read", RL_T, False),
     (488, 214, 66, 72, "256", "", RL_T, False),
     (578, 214, 92, 72, "218", "act scores", RL_T, False),
@@ -27,7 +27,7 @@ BOXES = [  # (x, y, w, h, name, what, fill, dashed)
     (366, 494, 150, 70, "Mask", "the game's rules", CREAM, False),
     (600, 494, 150, 70, "Skills", "craft, mine, build", CREAM, False)]
 SMALL = [  # (x, y, text, anchor): what each part of the network is
-    (146, 416, "with their heights", "middle"), (330, 416, "the eyes: 3 convolutions", "middle"),
+    (146, 416, "not pixels", "middle"), (345, 416, "3 convolutions, tile map", "middle"),
     (469, 432, "384: what it sees", "middle"), (530, 208, "THE BODY: acts", "start"),
     (530, 324, "THE CRITIC: teaches it", "start"), (660, 416, "dashed: only while it learns", "middle")]
 ARROWS = [  # (points, label, label x, label y, anchor, both ends, dashed)
@@ -57,7 +57,8 @@ RUNS = [  # (band tint, title, lines)
                     "the planner thinks every 20 s, or at once when spoken to, asked, hit or given something; it reads "
                     "its memory as text, and writes to it: its aims, its allies, what it was told, notes of its own",
                     "not trained by us: it is told the facts, and answers"]),
-    (RL_T, "RL", ["in: the land, 21 x 21 tiles, each as 12 numbers + its height; itself, 688 numbers (health, hunger, the "
+    (RL_T, "RL", ["in: the land, 21 x 21 tiles round it, never pixels: each tile one code of 69 (grass, tree, stone, water, a "
+                  "person ...) learned as 12 numbers, + its height; itself, 688 numbers (health, hunger, the "
                   "hour, its pack, the 3 nearest beings, its last act, the goal, a few flags of its memory)",
                   "the eyes: 3 convolutions (32, 64, 64) for the land, 128 for itself: 384 numbers in all",
                   "the split: the body, 256 then 218 act scores, those the game would refuse masked, one drawn by "
@@ -100,14 +101,14 @@ def _arrow(pts, both, dashed):
 
 def _eyes():
     """The land's way through the eyes: a tile grid, its 12 numbers a tile, then three convolutions, each smaller and
-    deeper (pixel stacks), and the 384 numbers they join into (a tall bar: the one trunk both heads read)."""
+    deeper (stacks of number maps, a square a tile: not screen pixels), and the 384 numbers they join into (a tall bar: the one trunk both heads read)."""
     out = [f'<rect x="{226 + 5 * k}" y="{330 + 5 * k}" width="44" height="44" fill="{RL_T}" stroke="{INK}" stroke-width="3"/>'
            for k in range(4)]
     for i, (x, s, n) in enumerate(((290, 40, 3), (346, 30, 4), (394, 20, 5))):
         out += [f'<rect x="{x + 3 * k}" y="{344 + 3 * k}" width="{s}" height="{s}" fill="{RL_T}" stroke="{INK}" stroke-width="3"/>'
                 for k in range(n)]
         out.append(_text(x + s // 2 + 3, 330, ("32", "64", "64")[i], 12))
-    out.append(_text(254, 324, "12/tile", 12))
+    out.append(_text(254, 324, "12 a tile", 12))
     out.append(f'<rect x="{440 + 6}" y="{214 + 6}" width="20" height="188" fill="{INK}"/>'
                f'<rect x="440" y="214" width="20" height="188" fill="{CREAM}" stroke="{INK}" stroke-width="4"/>')
     return "".join(out)
