@@ -118,7 +118,7 @@ SHORT = {"Gathering and making": "Gathering", "Home and base": "Home", "Gear and
 def ring(p, size=150, stroke=16, label=True):
     """A gauge: a ring filled to p percent, the number in its middle."""
     import math
-    r = (size - stroke) / 2
+    r = (size - stroke) / 2 - 2                           # (in by its border's width: drawn on the edge, it was cut square)
     c = 2 * math.pi * r
     num = (f'<text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-size="{size // 4}" '
            f'fill="{INK}" font-family="SproutPixel, monospace">{p:.0f}%</text>') if label else ""
