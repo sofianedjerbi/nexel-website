@@ -134,8 +134,8 @@ def radar(by_cat, size=440, pad=130):
     """The specs: one axis a category, its progress out from the middle (rings at 25, 50, 75, 100%)."""
     import math
     cats, n, cx, cy, R = list(by_cat), len(by_cat), size / 2 + pad, size / 2, size / 2 - 50
-    pt = lambda i, f: (cx + R * f * math.cos(-math.pi / 2 + 2 * math.pi * i / n), cy + R * f * math.sin(-math.pi / 2 + 2 * math.pi * i / n))   # noqa: E731
-    poly = lambda f: " ".join(f"{x:.1f},{y:.1f}" for x, y in (pt(i, f(i)) for i in range(n)))   # noqa: E731
+    pt = lambda i, f: (cx + R * f * math.cos(-math.pi / 2 + 2 * math.pi * i / n), cy + R * f * math.sin(-math.pi / 2 + 2 * math.pi * i / n))
+    poly = lambda f: " ".join(f"{x:.1f},{y:.1f}" for x, y in (pt(i, f(i)) for i in range(n)))
     grid = "".join(f'<polygon points="{poly(lambda i, k=k: k)}" fill="{PAPER if k == 1 else "none"}" stroke="{SHADE if k < 1 else INK}" '
                    f'stroke-width="{3 if k == 1 else 2}"/>' for k in (1, .75, .5, .25))
     axes = "".join(f'<line x1="{cx}" y1="{cy}" x2="{pt(i, 1)[0]:.1f}" y2="{pt(i, 1)[1]:.1f}" stroke="{SHADE}" stroke-width="2"/>' for i in range(n))
