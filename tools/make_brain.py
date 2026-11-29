@@ -33,9 +33,9 @@ SMALL = [  # (x, y, text, anchor): what each part of the network is
 ARROWS = [  # (points, label, label x, label y, anchor, both ends, dashed)
     ([(151, 128), (151, 214)], "the goal", 159, 166, "start", False, False),
     ([(226, 88), (366, 88)], "a home", 296, 80, "middle", False, False),
-    ([(200, 128), (200, 141), (731, 141), (731, 128)], "a line to say", 630, 137, "middle", False, False),
+    ([(200, 128), (200, 141), (731, 141), (731, 128)], "a line to say", 300, 137, "middle", False, False),
     ([(806, 88), (888, 88), (888, 640), (856, 640)], "words", 899, 360, "up", False, False),
-    ([(516, 108), (560, 108), (560, 170), (870, 170), (870, 529), (750, 529)], "the drawing", 715, 164, "middle", False, False),
+    ([(516, 108), (527, 108), (527, 170), (870, 170), (870, 529), (750, 529)], "the drawing", 715, 164, "middle", False, False),
     ([(76, 529), (20, 529), (20, 88), (76, 88)], "reads facts, writes notes", 12, 300, "up", True, False),
     ([(56, 640), (40, 640), (40, 366), (76, 366)], "it sees", 32, 500, "up", False, False),
     ([(216, 250), (226, 250)], "", 0, 0, "start", False, False),
@@ -56,6 +56,9 @@ RUNS = [  # (band tint, title, lines)
                     "is free", "temperature 0.7; answers in JSON",
                     "the planner thinks every 20 s, or at once when spoken to, asked, hit or given something; it reads "
                     "its memory as text, and writes to it: its aims, its allies, what it was told, notes of its own",
+                    "a mixture of experts: in each of its 48 layers, a router wakes 8 of 128 small expert networks for "
+                    "each word, so 3B of its 30B numbers work at once; they specialised by themselves while it was trained, "
+                    "on kinds of text, not on game skills",
                     "not trained by us: it is told the facts, and answers"]),
     (RL_T, "RL", ["in: the land, 21 x 21 tiles round it, never pixels: each tile one code of 69 (grass, tree, stone, water, a "
                   "person ...) learned as 12 numbers, + its height; itself, 688 numbers (health, hunger, the "
@@ -114,11 +117,22 @@ def _eyes():
     return "".join(out)
 
 
+LIT = {5, 18, 30, 47, 61, 83, 99, 122}   # (8 of the 128, as a router might wake them for one word)
+
+
+def _experts():
+    """The language model is a mixture of experts: in each of its layers 128 small networks, 8 woken a word."""
+    cells = "".join(f'<rect x="{541 + 6 * (i % 16)}" y="{54 + 6 * (i // 16)}" width="5" height="5" '
+                    f'fill="{INK if i in LIT else LLM_T}"/>' for i in range(128))
+    return (f'<rect x="537" y="50" width="104" height="56" fill="{CREAM}" stroke="{INK}" stroke-width="3"/>{cells}'
+            + _text(589, 121, "8 of 128 experts", 11))
+
+
 def brain_svg() -> str:
     out = [f'<rect x="56" y="{y0}" width="800" height="{y1 - y0}" fill="{t}" stroke="{INK}" stroke-width="4"/>'
            for y0, y1, t, _ in BANDS]
     out.append(_text(456, 652, "Nexel Worlds: the live server, or its simulator while it learns", 16))
-    out.append(_eyes())
+    out.append(_eyes() + _experts())
     out += [_arrow(pts, both, dashed) + (_text(lx, ly, label, 13, "middle", extra=f' transform="rotate(-90 {lx} {ly})"')
                                          if anchor == "up" else _text(lx, ly, label, 13, anchor) if label else "")
             for pts, label, lx, ly, anchor, both, dashed in ARROWS]
