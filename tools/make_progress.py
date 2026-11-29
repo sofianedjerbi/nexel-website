@@ -10,6 +10,7 @@ level; a behaviour's percentage is computed from its level and its scenarios, ne
 import html
 import json
 
+from make_brain import brain_section
 from make_site import ROOT, SITE, page
 
 DATA = ROOT / "research" / "data" / "progress.json"
@@ -245,6 +246,7 @@ before, {BEFORE["date"]}, {BEFORE["label"]}: {was:.0f}%</p>
 <p>Every number on this page comes from a run anyone can repeat: the agent's own scenarios in the game's simulator, on
 {len(seeds)} seeds ({seeds[0]} to {seeds[-1]}) that no test and no fix was ever made on, at agent
 <code>{html.escape(r.get("agent", "?"))}</code> and game <code>{html.escape(r.get("game", "?"))}</code>.</p></section>
+{brain_section()}
 <section class="panel paper"><h2>By category</h2><p class="legend"><span class="key now"></span> now ·
 <span class="key was"></span> the generation before ({BEFORE["date"]})</p><div class="cards">{summary}</div></section>
 {sections}

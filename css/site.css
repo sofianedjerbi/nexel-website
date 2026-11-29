@@ -231,3 +231,9 @@ kbd { display: inline-block; min-width: 33px; text-align: center; padding: 0 8px
 .legend { font-size: 15px; color: var(--ink2); margin: 6px 0 12px; }
 .key { display: inline-block; width: 15px; height: 9px; vertical-align: middle; box-shadow: inset 0 0 0 2px var(--ink); }
 .key.now { background: var(--green); } .key.was { background: #3f6fa6; }
+/* progress: the brain (tools/make_brain.py) */
+.brain-fig { margin: 18px 0; } .brain { width: 100%; max-width: 760px; height: auto; display: block; margin: 0 auto; }
+.parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+.part { background: var(--paper2); padding: 12px 15px; box-shadow: inset 0 0 0 var(--px) var(--ink); }
+.part p { margin: 6px 0 0; } .part-head { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.badge { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 3px var(--ink); }
