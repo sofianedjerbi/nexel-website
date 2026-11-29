@@ -1,101 +1,111 @@
-"""The AI player as a brain (research/progress.html "How it thinks"): one region a part of it, as it is built in
-nexel-agent - a language model that plans and talks, one learned network that sees and acts (it splits in two only at
-its end: the action, and how well things go), written skills that carry an action out, and a memory. Drawn, not
-measured: the facts on the cards are the agent's own (rl/net.py, rl/mind.py, rl/pursue.py ...)."""
+"""How the AI player thinks (research/progress.html): its parts as pixel boxes in four bands - what is a language
+model (LLM), what is learned (RL), what is written code, and the game under them - with what passes between them, and
+what each runs on. The facts are nexel-agent's own (rl/voice.py, rl/mind.py, rl/net.py, rl/train.py, rl/live.py)."""
 
 import html
 
-INK, PAPER = "#5b3f36", "#f3dfba"
-# (key, colour, kind, name, in plain words, what it is)
-PARTS = [
-    ("1", "#e8a87c", "language model", "The planner",
-     "Decides what it wants next: wood for a house, help for a friend, back home at dusk.",
-     "A local language model (Qwen3 30B) reads what is happening to it every 20 s, or at once when it is spoken to, "
-     "asked, hit or given something, and answers with the next goal, who with, and its aims."),
-    ("2", "#f2c879", "language model", "The voice",
-     "Talks: answers what is said to it, asks, greets, at the pace of a chat.",
-     "The same model in a lane of its own, so a reply never waits behind a thought; every line it says goes through it."),
-    ("3", "#c9a0dc", "language model", "The architect",
-     "Draws its home before building it, and draws again what did not work.",
-     "The model draws the home as a grid of tiles; the judge stamps it in a blank world and tells what fails, a few "
-     "rounds, the best drawing kept."),
-    ("4", "#8cc0de", "learned", "The eyes",
-     "Sees the land around it, what it carries, how it feels.",
-     "21 x 21 tiles, each turned into 12 numbers, with the heights, through three convolution layers (32, 64, 64); its "
-     "body and pack, 688 numbers, through 128; together 384 numbers, what it sees now."),
-    ("5", "#7fbf7f", "learned", "The body",
-     "Picks what to do this moment: walk, dig, eat, run, fight back, or carry on with the goal.",
-     "From the 384 numbers, 256 then one of 218 actions; those the game would refuse at once are masked out. Trained by "
-     "trial and error (PPO) in the game's simulator."),
-    ("6", "#5f9e6e", "learned", "The critic",
-     "A gut feeling of how well things are going. Used only to teach the body.",
-     "The one place the network splits: from the same 384 numbers, 256 then one number, the value of the moment. It "
-     "only serves the training; playing, the body alone acts."),
-    ("7", "#e3b5a4", "written code", "The memory",
-     "Remembers who spoke, who gave, who hit it; its home, its chest, where it died.",
-     "Read from the game's events: people and what passed between them, what it laid, dug or was refused, its home, "
-     "its stored things, its pile. The body sees a few flags of it; the planner reads it as text."),
-    ("8", "#b5c99a", "written code", "The skills",
-     "Knows how: gather, craft, mine, build, sleep, store, get its things back.",
-     "One action of the body (pursue, build) runs a skill to its end: the steps read from the game's own recipes and "
-     "rules - a recipe's chain down to the land, a mine to the ore, a house cell by cell."),
-]
+INK, CREAM = "#5b3f36", "#fff6e2"
+FONT = 'font-family="SproutPixel, monospace"'
+BANDS = [  # (y0, y1, tint, label)
+    (24, 162, "#f6d3b8", "LLM - a language model"), (196, 332, "#cfe6cf", "RL - a network that learned by playing"),
+    (366, 482, "#e9dcc4", "CODE - written by hand"), (512, 584, "#c8dcea", "THE GAME")]
+COLS = (76, 306, 536)                    # x of each column's box, 150 wide
+ROWS = (52, 222, 392)                    # y of each band's boxes, 88 high
+BOXES = [  # (col, row, name, what it does, dashed)
+    (1, 0, "Planner", "picks the next goal", False), (0, 0, "Voice", "talks", False),
+    (2, 0, "Architect", "draws its home", False),
+    (0, 1, "Eyes", "21x21 tiles, its pack", False), (1, 1, "Body", "one of 218 acts", False),
+    (2, 1, "Critic", "how well it goes", True),
+    (0, 2, "Memory", "who, what, where", False), (1, 2, "Mask", "the game's rules", False),
+    (2, 2, "Skills", "craft, mine, build", False)]
+ARROWS = [  # (points, label, label x, label y, anchor, dashed)
+    ([(56, 530), (40, 530), (40, 266), (76, 266)], "what it sees", 46, 346, "start", False),
+    ([(76, 96), (20, 96), (20, 556), (56, 556)], "words", 26, 177, "start", False),
+    ([(306, 96), (226, 96)], "a line", 266, 86, "middle", False),
+    ([(456, 96), (536, 96)], "a home", 496, 86, "middle", False),
+    ([(381, 140), (381, 222)], "goal", 389, 177, "start", False),
+    ([(226, 266), (306, 266)], "", 0, 0, "start", False),
+    ([(456, 266), (536, 266)], "training", 496, 256, "middle", True),
+    ([(381, 392), (381, 310)], "allowed", 374, 356, "end", False),
+    ([(430, 310), (430, 350), (611, 350), (611, 392)], "go on with the goal", 504, 343, "start", False),
+    ([(456, 290), (496, 290), (496, 512)], "acts", 502, 503, "start", False),
+    ([(611, 482), (611, 512)], "tool calls", 617, 503, "start", False),
+    ([(151, 512), (151, 482)], "events", 157, 503, "start", False),
+    ([(226, 431), (266, 431), (266, 120), (306, 120)], "facts", 272, 177, "start", False),
+    ([(686, 96), (726, 96), (726, 431), (686, 431)], "", 0, 0, "start", False)]
+RUNS = [  # (band tint, title, lines)
+    ("#f6d3b8", "LLM", ["Qwen3 30B (A3B Instruct 2507), 4-bit, served by MLX on the Mac, port 8080; the 4B when under "
+                        "~20 GB is free", "temperature 0.7; answers in JSON",
+                        "the planner thinks every 20 s, or at once when spoken to, asked, hit or given something",
+                        "not trained by us: it is told the facts as text, and answers"]),
+    ("#cfe6cf", "RL", ["eyes: each tile as 12 numbers + its height, 3 convolutions (32, 64, 64); body and pack, 688 "
+                       "numbers, through 128; 384 numbers in all",
+                       "body: 256, then one of 218 acts, those the game would refuse masked; critic: 256, then 1",
+                       "trained with PPO (PyTorch, sb3-contrib MaskablePPO) in the game's simulator: 3 worlds at once, "
+                       "512 steps each an update, batch 1024, 4 epochs, gamma 0.995, GAE 0.95, lr 3e-4, entropy 0.01",
+                       "plays as plain numpy weights (4.9 MB, no PyTorch): a decision when its last act ends, at once "
+                       "when hurt, else after 5 s"]),
+    ("#e9dcc4", "CODE", ["Python, no learning: the skills read the game's own recipes and rules; the memory is read from "
+                         "the game's events; the mask from what it sees",
+                         "a skill is one act of the body, run to its end: a recipe down to the land, a mine to the ore, "
+                         "a house cell by cell"]),
+    ("#c8dcea", "GAME", ["live: the Nexel Worlds server (port 7777), played through its agent API, the same tools a "
+                         "player has (step, dig, place, craft, say ...)",
+                         "training: the same game's simulator, in-process, many worlds at once"])]
 
-OUTLINE = ("M 112 250 C 92 170 150 88 255 66 C 330 38 440 36 512 66 C 592 96 650 152 658 232 C 666 292 634 334 584 348 "
-           "C 540 360 502 352 470 356 C 430 362 398 382 358 380 C 298 378 266 352 226 347 C 166 342 120 312 112 250 Z")
-REGIONS = {                                  # (clipped to the outline; front of the head to the left)
-    "1": "M0 0 L300 0 L268 250 L0 300 Z", "2": "M0 300 L268 250 L330 470 L0 470 Z",
-    "5": "M300 0 L372 0 L342 258 L268 250 Z", "6": "M372 0 L404 0 L372 262 L342 258 Z",
-    "3": "M404 0 L560 0 L520 240 L372 262 Z", "4": "M560 0 L760 0 L760 470 L520 240 Z",
-    "7": "M268 250 L372 262 L520 240 L760 470 L330 470 Z",
-}
-SPOTS = {"1": (190, 165), "2": (196, 300), "5": (318, 150), "6": (372, 120), "3": (458, 140), "4": (598, 230),
-         "7": (430, 318), "8": (566, 372)}
-SULCI = ["M 170 120 C 200 150 190 190 220 210", "M 230 90 C 250 130 240 170 262 200", "M 440 70 C 430 110 470 150 450 200",
-         "M 520 90 C 500 130 540 160 520 205", "M 600 150 C 580 180 620 210 600 250", "M 300 320 C 340 300 380 330 420 310",
-         "M 160 250 C 190 240 210 270 240 255"]
+
+def _px_box(x, y, w, h, fill, dashed=False):
+    dash = ' stroke-dasharray="8 6"' if dashed else ""
+    return (f'<rect x="{x + 6}" y="{y + 6}" width="{w}" height="{h}" fill="{INK}"/>'
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{fill}" stroke="{INK}" stroke-width="4"{dash}/>')
+
+
+def _arrow(pts, dashed):
+    (x0, y0), (x1, y1) = pts[-2], pts[-1]
+    dx, dy = (x1 > x0) - (x1 < x0), (y1 > y0) - (y1 < y0)
+    head = [(x1, y1), (x1 - 10 * dx - 8 * dy, y1 - 10 * dy - 8 * dx), (x1 - 10 * dx + 8 * dy, y1 - 10 * dy + 8 * dx)]
+    dash = ' stroke-dasharray="8 6"' if dashed else ""
+    return (f'<polyline points="{" ".join(f"{x},{y}" for x, y in pts)}" fill="none" stroke="{INK}" stroke-width="4"'
+            f' stroke-linejoin="miter"{dash}/><polygon points="{" ".join(f"{x},{y}" for x, y in head)}" fill="{INK}"/>')
 
 
 def brain_svg() -> str:
-    col, name = {k: c for k, c, *_ in PARTS}, {k: n for k, _, _, n, *_ in PARTS}
-    regions = "".join(f'<path d="{d}" fill="{col[k]}" clip-path="url(#brainclip)"><title>{html.escape(name[k])}</title></path>'
-                      for k, d in REGIONS.items())
-    sulci = "".join(f'<path d="{d}" fill="none" stroke="{INK}" stroke-opacity=".28" stroke-width="3" stroke-linecap="round"/>'
-                    for d in SULCI)
-    spots = "".join(f'<circle cx="{x}" cy="{y}" r="17" fill="{PAPER}" stroke="{INK}" stroke-width="3"/>'
-                    f'<text x="{x}" y="{y + 1}" text-anchor="middle" dominant-baseline="central" font-size="20" fill="{INK}" '
-                    f'font-family="SproutPixel, monospace">{k}</text>'
-                    + (f'<text x="{x}" y="{y + 36}" text-anchor="middle" font-size="16" fill="{INK}" '
-                       f'font-family="SproutPixel, monospace">{name[k].split()[-1]}</text>' if k != "6" else "")
-                    for k, (x, y) in SPOTS.items())
-    split = (f'<path d="M 357 40 L 357 18 M 345 26 L 357 14 L 369 26" fill="none" stroke="{INK}" stroke-width="3"/>'
-             f'<text x="357" y="2" text-anchor="middle" font-size="15" fill="{INK}" font-family="SproutPixel, monospace">'
-             'the network splits here: the body (5) and its critic (6)</text>')
-    world = (f'<path d="M 476 358 C 480 392 470 420 482 452" fill="none" stroke="{INK}" stroke-width="16" stroke-linecap="round"/>'
-             f'<text x="462" y="438" text-anchor="end" font-size="15" fill="{INK}" font-family="SproutPixel, monospace">'
-             f'to the world:<tspan x="462" dy="20">what it sees comes in,</tspan><tspan x="462" dy="20">its actions go out</tspan></text>')
-    return (f'<svg class="brain" viewBox="0 -24 760 520" role="img" aria-label="The AI player drawn as a brain, one region a part">'
-            f'<defs><clipPath id="brainclip"><path d="{OUTLINE}"/></clipPath></defs>{world}'
-            f'<ellipse cx="566" cy="384" rx="74" ry="42" fill="{col["8"]}" stroke="{INK}" stroke-width="4"/>'
-            + "".join(f'<path d="M {500 + 14 * k} 360 C {510 + 14 * k} 380 {505 + 14 * k} 400 {515 + 14 * k} 418" fill="none" '
-                      f'stroke="{INK}" stroke-opacity=".28" stroke-width="2.5"/>' for k in range(7))
-            + f'{regions}{sulci}<path d="{OUTLINE}" fill="none" stroke="{INK}" stroke-width="5"/>{split}{spots}</svg>')
-
-
-KIND = {"language model": "thinks in words", "learned": "learned by playing", "written code": "written by hand"}
+    out = [f'<rect x="56" y="{y0}" width="650" height="{y1 - y0}" fill="{tint}" stroke="{INK}" stroke-width="4"/>'
+           for y0, y1, tint, _ in BANDS]
+    tags = "".join(f'<rect x="56" y="{y0 - 14}" width="{len(label) * 9 + 18}" height="24" fill="{INK}"/>'
+                   f'<text x="65" y="{y0 + 3}" font-size="15" fill="{CREAM}" {FONT}>{html.escape(label)}</text>'
+                   for y0, _, _, label in BANDS)       # (over the arrows that cross a band's edge)
+    out.append(f'<text x="381" y="560" text-anchor="middle" font-size="16" fill="{INK}" {FONT}>Nexel Worlds: the live '
+               'server, or its simulator while training</text>')
+    for pts, label, lx, ly, anchor, dashed in ARROWS:
+        out.append(_arrow(pts, dashed))
+        if label:
+            out.append(f'<text x="{lx}" y="{ly}" text-anchor="{anchor}" font-size="13" fill="{INK}" {FONT}>{label}</text>')
+    out.append(tags)
+    out.append(f'<text x="746" y="264" text-anchor="middle" font-size="13" fill="{INK}" {FONT} '
+               'transform="rotate(90 746 264)">the drawing</text>')
+    for c, r, name, what, dashed in BOXES:
+        x, y = COLS[c], ROWS[r]
+        out.append(_px_box(x, y, 150, 88, CREAM, dashed)
+                   + f'<text x="{x + 75}" y="{y + 38}" text-anchor="middle" font-size="20" fill="{INK}" {FONT}>{name}</text>'
+                   + f'<text x="{x + 75}" y="{y + 64}" text-anchor="middle" font-size="12" fill="{INK}" {FONT}>'
+                     f'{html.escape(what)}</text>')
+    return ('<svg class="brain" viewBox="0 0 770 600" shape-rendering="crispEdges" role="img" '
+            'aria-label="The AI player\'s parts: a language model, a learned network, written code, and the game">'
+            + "".join(out) + "</svg>")
 
 
 def brain_section() -> str:
-    cards = "".join(
-        f'<div class="part"><div class="part-head"><span class="badge" style="background:{c}">{k}</span>'
-        f'<b>{html.escape(n)}</b><span class="tag">{KIND[kind]}</span></div><p>{html.escape(plain)}</p>'
-        f'<p class="small">{html.escape(tech)}</p></div>' for k, c, kind, n, plain, tech in PARTS)
-    return (f'<section class="panel paper" id="brain"><h2>How it thinks</h2>'
-            '<p>The AI player is not one network that grew its own parts: it is built of a few, each doing one thing, as '
-            'regions of a brain do. The <b>learned</b> part (the eyes, the body and its critic) is one small neural '
-            'network, trained by playing millions of moments in the game\'s simulator; it splits in two only at its end. '
-            'Around it, a language model thinks in words, and written code remembers and knows the how of a task.</p>'
-            f'<figure class="brain-fig">{brain_svg()}<figcaption>A moment: the eyes (4) see, the body (5) picks an action - '
-            'often "go on with the goal" the planner (1) set, which a skill (8) carries out; the memory (7) keeps what '
-            'happened, for the planner to read next time.</figcaption></figure>'
+    cards = "".join(f'<div class="part"><div class="part-head"><span class="badge" style="background:{t}"></span>'
+                    f'<b>{n} runs on</b></div>' + "".join(f'<p class="small">{html.escape(s)}</p>' for s in lines)
+                    + "</div>" for t, n, lines in RUNS)
+    return ('<section class="panel paper" id="brain"><h2>How it thinks</h2>'
+            '<p>Three kinds of parts, each doing what it is best at. A <b>language model</b> (LLM) thinks in words: '
+            'what to do next, what to say, how its home looks. A small <b>neural network</b> learned by playing '
+            '(reinforcement learning, RL) picks each moment\'s act from what it sees. <b>Written code</b> remembers '
+            'and knows the how of a task. The network has one split, at its end: the body that acts, and a critic '
+            'that only helps it learn (dashed: it is not there when it plays).</p>'
+            f'<figure class="brain-fig">{brain_svg()}<figcaption>A moment: the eyes see, the body picks an act - often '
+            '"go on with the goal" the planner set, which a skill carries out through the game\'s tools; the memory '
+            'keeps what happened, and the planner reads it next time it thinks.</figcaption></figure>'
             f'<div class="parts">{cards}</div></section>')
