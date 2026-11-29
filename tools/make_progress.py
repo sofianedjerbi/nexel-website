@@ -23,7 +23,7 @@ CATALOGUE = [
     ("Gathering and making", "Crafts its tools, a workbench, a bed, a door", MEASURED,
      ["craft workbench", "craft axe", "craft bed", "craft door"], True, "recipes read from the game, down to the land"),
     ("Gathering and making", "Mines: a stairway into the stone, tunnels, the ore that shows", MEASURED,
-     ["mine coal"], False, "coal only (#131); copper, iron, gold, titanium still to do"),
+     ["mine coal"], False, "coal, copper and iron (#131); gold and titanium lie 30 to 60 layers down, not yet tried"),
     ("Gathering and making", "Gets back out of its own mine", MEASURED, ["climb out of its mine"], False,
      "the walk up its stairs, or steps cut up when its tunnel is cut"),
     ("Home and base", "Builds a home it designed: walls, door, floor, a roof of mixed materials", MEASURED,
@@ -43,10 +43,12 @@ CATALOGUE = [
     ("Survival", "Goes back for its things after dying", MEASURED, ["take back its pile"], False, ""),
     ("Survival", "Avoids danger it cannot win", PARTLY, [], True, "the learned body flees when hurt; no planning"),
     ("Survival", "Keeps food stocked, cooks meat", PARTLY, [], True, "eats what it carries; never cooks"),
-    ("Gear and progression", "Smelts ore into ingots", MISSING, [], False, "needs copper and iron mined first"),
-    ("Gear and progression", "Climbs the gear ladder: copper, iron, titanium tools", PARTLY, [], False,
-     "wood and stone tools only"),
-    ("Gear and progression", "Makes and wears armour", MISSING, [], False, ""),
+    ("Gear and progression", "Smelts ore into ingots", MEASURED, ["smelt copper ingot"], False,
+     "at a campfire it makes and puts down in its mine, one coal an ingot"),
+    ("Gear and progression", "Climbs the gear ladder: copper, iron, titanium tools", MEASURED,
+     ["craft copper pickaxe", "craft iron sword"], False, "copper and iron, from an empty pack; titanium not yet"),
+    ("Gear and progression", "Makes and wears armour", MEASURED, ["craft copper helmet"], False,
+     "makes it from what it mined; wearing is the learned body's own act, the best piece first"),
     ("Getting around", "Cuts steps up a cliff, out of a pit", BUILT, [], False, "climbs out of hollows (#117)"),
     ("Getting around", "Bridges water and gaps", MISSING, [], False, ""),
     ("Getting around", "Takes a boat across the water", MISSING, [], False, ""),
@@ -77,7 +79,9 @@ SCORE = """Each behaviour is at one level, and its percentage is computed from i
 <tr><td>partly there</td><td>15</td><td>some of it exists, no skill does the whole of it</td></tr>
 <tr><td>built</td><td>30</td><td>a skill does it, unit-tested, but it is not yet measured from start to end</td></tr>
 <tr><td>measured</td><td>30 + 50 &times; L</td><td>its scenarios run on held-out seeds; L is the lower end of the 95% Wilson
-interval of the success share, of its weakest scenario when it takes several (it needs all of them): 20 of 20 gives
+interval of the success share, of its weakest scenario when it takes several (it needs all of them; the lowest of the
+lower ends is itself a 95% lower bound of the weakest true share, the one scenario that holds it being under its own
+end 5% of the time): 20 of 20 gives
 L = 0.84, not 1, so a perfect run on 20 seeds reads 72, and only more seeds raise it (50 of 50: L = 0.93)</td></tr>
 <tr><td>seen live</td><td>+ 20</td><td>on top of its level, once it has been seen working in a live game (a trial's logs).
 This one is a judgement, not a measure: one trial can earn it. It is shown apart so it can be discounted</td></tr></table>
@@ -92,40 +96,30 @@ def results():
     return json.loads(DATA.read_text())
 
 
+GEN_28 = 18.0                 # the 2026-11-28 generation, as this page scored it then (its rows are in git: a314d4e)
 BLUE = "#3f6fa6"
-# The previous generation, scored by the same rules: the agent on 2026-11-28, before the home's wave (nexel-agent#135
-# wave 1, #131 mining), on that day's run of the same held-out seeds (research/data/scenarios.csv). What it could not do
-# yet is missing; its home was the house built from nothing, 20 of 20 that day.
-BEFORE = {"date": "2026-11-28", "label": "before the home's wave", "levels": {
-    "Mines: a stairway into the stone, tunnels, the ore that shows": (MISSING, []),
-    "Gets back out of its own mine": (MISSING, []),
-    "Builds a home it designed: walls, door, floor, a roof of mixed materials": (MEASURED, ["build house"]),
-    "Lights its home with torches; the campfire outside by the door": (MISSING, []),
-    "Sleeps in its bed, so it wakes there after dying": (MISSING, []),
-    "Keeps its things in its chest, takes them back to build": (MISSING, []),
-    "Goes back to its home (at dusk, or when told)": (MISSING, []),
-    "Goes back for its things after dying": (MISSING, [])}}
+# The previous generation, scored by the same rules: the agent of this morning (2026-11-29, nexel-agent 53c1e4d), on
+# its own run of the held-out seeds 1000 to 1019 (research/data/progress_before.json), before the gear ladder: its
+# levels are those it had then where they differ from now (mining: coal only).
+BEFORE = {"date": "2026-11-29, morning", "label": "the home's wave, no gear past stone", "levels": {
+    "Smelts ore into ingots": (MISSING, []),
+    "Climbs the gear ladder: copper, iron, titanium tools": (PARTLY, []),
+    "Makes and wears armour": (MISSING, [])}}
 
 
 def before_results():
-    """The 2026-11-28 run, as progress.json's results."""
-    import csv
-    out = {}
-    with open(ROOT / "research" / "data" / "scenarios.csv") as f:
-        for sc, ctl, k, n, lo, hi, med in list(csv.reader(f, delimiter=" "))[1:]:
-            out.setdefault(sc.replace("_", " "), {})[ctl] = {"success": int(k), "of": int(n), "wilson95": [float(lo), float(hi)],
-                                                            "median_decisions": float(med)}
-    return {"results": out}
+    """This morning's run, as progress.json's results."""
+    return json.loads((ROOT / "research" / "data" / "progress_before.json").read_text())
 
 
-def scores(r, levels=None):
+def scores(r, levels=None, point=False):
     """{category: its progress}, the whole (each category once), and [(cat, name, level, measures, live, note, %)]."""
     levels = levels or {}
     rows = []
     for cat, name, lvl, names, live, note in CATALOGUE:
         lvl, names = levels.get(name, (lvl, names))
         ms = measured(r, names)
-        rows.append((cat, name, lvl, ms, live, note, score(lvl, ms, live)))
+        rows.append((cat, name, lvl, ms, live, note, score(lvl, ms, live, point)))
     cats = list(dict.fromkeys(c for c, *_ in CATALOGUE))
     by_cat = {c: sum(s[-1] for s in rows if s[0] == c) / sum(s[0] == c for s in rows) for c in cats}
     return by_cat, sum(by_cat.values()) / len(by_cat), rows
@@ -143,8 +137,10 @@ def measured(r, names):
     return out
 
 
-def score(level, rows, live):
-    base = 30 + 50 * min(r[3] for r in rows) if level == MEASURED and rows else POINTS.get(level, 30)   # (all its
+def score(level, rows, live, point=False):
+    """point: the observed share k/n in place of its lower bound (the same score, read at what was seen)."""
+    at = (lambda r: r[1] / r[2]) if point else (lambda r: r[3])
+    base = 30 + 50 * min(at(r) for r in rows) if level == MEASURED and rows else POINTS.get(level, 30)   # (all its
     #   scenarios are needed: the weakest one's lower bound, not their mean - a mean of lower bounds bounds nothing)
     return min(100.0, base + (20 if live else 0))
 
@@ -207,6 +203,7 @@ def bar(p):
 
 def progress():
     r = results()
+    seen = scores(r, point=True)[1]                       # (the same, at the shares seen rather than their lower bounds)
     by_cat, overall, scored = scores(r)                   # (each category counts once: a list cut finer in one does not weigh more)
     was_cat, was, _ = scores(before_results(), BEFORE["levels"])
     cats = list(by_cat)
@@ -238,7 +235,8 @@ def progress():
 <div class="phero-side">{ring(overall, 190, 22, prev=was)}
 <p class="big">of the way to playing like a player</p>
 <p class="small">the mean of {len(cats)} categories, each counting once ({flat:.0f}% if each of the {len(scored)} behaviours
-counted once instead)</p>
+counted once instead); {seen:.0f}% read at the success shares seen, not at the lower end of their
+intervals</p>
 <p class="legend"><span class="key now"></span> now, {html.escape(r.get("date", ""))} · <span class="key was"></span> the generation
 before, {BEFORE["date"]}, {BEFORE["label"]}: {was:.0f}%</p>
 <ul class="chips">{lead}<li class="chip live"><b>{live_n}</b> seen live</li></ul></div>
@@ -252,9 +250,12 @@ before, {BEFORE["date"]}, {BEFORE["label"]}: {was:.0f}%</p>
 {sections}
 <section class="panel paper" id="method"><h2>What each percentage means</h2>{SCORE}
 <h3>Generations</h3><table class="pt"><tr><th>when</th><th>what it was</th><th>progress</th></tr>
-<tr><td>{BEFORE["date"]}</td><td>{BEFORE["label"]}: gathering, crafting and the house built from nothing measured; no mine,
-no torch, no bed, chest or pile of its own (scored now by the same rules, on that day's run)</td><td>{bar(was)}</td></tr>
-<tr><td>{html.escape(r.get("date", ""))}</td><td>now</td><td>{bar(overall)}</td></tr></table></section>
+<tr><td>2026-11-28</td><td>gathering, crafting and the house built from nothing measured; no mine, no torch, no bed,
+chest or pile of its own</td><td>{bar(GEN_28)}</td></tr>
+<tr><td>{BEFORE["date"]}</td><td>{BEFORE["label"]}: a home it designed, lit, slept in, stored in; coal mined; its pile
+taken back (scored by the same rules, on its own run)</td><td>{bar(was)}</td></tr>
+<tr><td>{html.escape(r.get("date", ""))}, afternoon</td><td>now: copper and iron mined, smelted, made into tools, a sword and
+armour; on fresh seeds ({seeds[0]} to {seeds[-1]}), those before having been used for its fixes</td><td>{bar(overall)}</td></tr></table></section>
 <section class="panel paper" id="protocol"><h2>How it is measured</h2>
 <p>A scenario is one task in a fresh world of the game's simulator, the agent alone in it: a seed, a starting pack, a
 budget of decisions, and a test read from the game when it ends (the coal in the pack; every cell of the home laid; the
