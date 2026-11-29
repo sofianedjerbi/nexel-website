@@ -92,6 +92,45 @@ def results():
     return json.loads(DATA.read_text())
 
 
+BLUE = "#3f6fa6"
+# The previous generation, scored by the same rules: the agent on 2026-11-28, before the home's wave (nexel-agent#135
+# wave 1, #131 mining), on that day's run of the same held-out seeds (research/data/scenarios.csv). What it could not do
+# yet is missing; its home was the house built from nothing, 20 of 20 that day.
+BEFORE = {"date": "2026-11-28", "label": "before the home's wave", "levels": {
+    "Mines: a stairway into the stone, tunnels, the ore that shows": (MISSING, []),
+    "Gets back out of its own mine": (MISSING, []),
+    "Builds a home it designed: walls, door, floor, a roof of mixed materials": (MEASURED, ["build house"]),
+    "Lights its home with torches; the campfire outside by the door": (MISSING, []),
+    "Sleeps in its bed, so it wakes there after dying": (MISSING, []),
+    "Keeps its things in its chest, takes them back to build": (MISSING, []),
+    "Goes back to its home (at dusk, or when told)": (MISSING, []),
+    "Goes back for its things after dying": (MISSING, [])}}
+
+
+def before_results():
+    """The 2026-11-28 run, as progress.json's results."""
+    import csv
+    out = {}
+    with open(ROOT / "research" / "data" / "scenarios.csv") as f:
+        for sc, ctl, k, n, lo, hi, med in list(csv.reader(f, delimiter=" "))[1:]:
+            out.setdefault(sc.replace("_", " "), {})[ctl] = {"success": int(k), "of": int(n), "wilson95": [float(lo), float(hi)],
+                                                            "median_decisions": float(med)}
+    return {"results": out}
+
+
+def scores(r, levels=None):
+    """{category: its progress}, the whole (each category once), and [(cat, name, level, measures, live, note, %)]."""
+    levels = levels or {}
+    rows = []
+    for cat, name, lvl, names, live, note in CATALOGUE:
+        lvl, names = levels.get(name, (lvl, names))
+        ms = measured(r, names)
+        rows.append((cat, name, lvl, ms, live, note, score(lvl, ms, live)))
+    cats = list(dict.fromkeys(c for c, *_ in CATALOGUE))
+    by_cat = {c: sum(s[-1] for s in rows if s[0] == c) / sum(s[0] == c for s in rows) for c in cats}
+    return by_cat, sum(by_cat.values()) / len(by_cat), rows
+
+
 def measured(r, names):
     """[(name, success, of, lo, hi, median)] for the scenarios that ran (the project or the skills controller)."""
     out = []
@@ -115,7 +154,7 @@ SHORT = {"Gathering and making": "Gathering", "Home and base": "Home", "Gear and
          "Getting around": "Travel", "Talking and playing with people": "Social", "Curiosity and animals": "Curiosity"}
 
 
-def ring(p, size=150, stroke=16, label=True):
+def ring(p, size=150, stroke=16, label=True, prev=None):
     """A gauge: a ring filled to p percent, the number in its middle."""
     import math
     r = (size - stroke) / 2 - 2                           # (in by its border's width: drawn on the edge, it was cut square)
@@ -126,11 +165,14 @@ def ring(p, size=150, stroke=16, label=True):
             f'<circle cx="{size / 2}" cy="{size / 2}" r="{r}" fill="none" stroke="{SHADE}" stroke-width="{stroke}"/>'
             f'<circle cx="{size / 2}" cy="{size / 2}" r="{r}" fill="none" stroke="{GREEN}" stroke-width="{stroke}" '
             f'stroke-dasharray="{c * p / 100:.1f} {c:.1f}" transform="rotate(-90 {size / 2} {size / 2})"/>'
+            + (f'<circle cx="{size / 2}" cy="{size / 2}" r="{r}" fill="none" stroke="{BLUE}" stroke-width="{max(4, stroke // 3)}" '
+               f'stroke-dasharray="{c * prev / 100:.1f} {c:.1f}" transform="rotate(-90 {size / 2} {size / 2})"><title>before: {prev:.0f}%</title></circle>'
+               if prev is not None else "") +
             f'<circle cx="{size / 2}" cy="{size / 2}" r="{r + stroke / 2}" fill="none" stroke="{INK}" stroke-width="3"/>'
             f'<circle cx="{size / 2}" cy="{size / 2}" r="{r - stroke / 2}" fill="none" stroke="{INK}" stroke-width="3"/>{num}</svg>')
 
 
-def radar(by_cat, size=440, pad=130):
+def radar(by_cat, size=440, pad=130, prev=None):
     """The specs: one axis a category, its progress out from the middle (rings at 25, 50, 75, 100%)."""
     import math
     cats, n, cx, cy, R = list(by_cat), len(by_cat), size / 2 + pad, size / 2, size / 2 - 50
@@ -151,6 +193,10 @@ def radar(by_cat, size=440, pad=130):
                    f'font-family="SproutPixel, monospace">{html.escape(SHORT.get(c, c))}<tspan fill="{INK2}" dx="6">{by_cat[c]:.0f}</tspan></text>')
     ticks = "".join(f'<text x="{cx + 4}" y="{cy - R * k + 2:.1f}" font-size="11" fill="{INK2}" font-family="SproutPixel, monospace">{int(k * 100)}</text>'
                     for k in (.25, .5, .75, 1))
+    if prev:                                              # (the previous generation over it, in blue)
+        pv = [prev[c] / 100 for c in cats]
+        shape += (f'<polygon points="{poly(lambda i: max(pv[i], .02))}" fill="{BLUE}" fill-opacity=".18" stroke="{BLUE}" '
+                  f'stroke-width="3" stroke-dasharray="7 5"><title>before</title></polygon>')
     return (f'<svg class="radar" viewBox="0 0 {size + 2 * pad} {size}" role="img" aria-label="progress by category">{grid}{axes}{ticks}'
             f'{shape}{labels}</svg>')
 
@@ -161,17 +207,15 @@ def bar(p):
 
 def progress():
     r = results()
-    rows = [(cat, name, lvl, measured(r, names), live, note) for cat, name, lvl, names, live, note in CATALOGUE]
-    scored = [(cat, name, lvl, ms, live, note, score(lvl, ms, live)) for cat, name, lvl, ms, live, note in rows]
-    cats = list(dict.fromkeys(c for c, *_ in CATALOGUE))
-    by_cat = {c: sum(s[-1] for s in scored if s[0] == c) / sum(s[0] == c for s in scored) for c in cats}
-    overall = sum(by_cat.values()) / len(by_cat)          # (each category counts once: a list cut finer in one does not weigh more)
+    by_cat, overall, scored = scores(r)                   # (each category counts once: a list cut finer in one does not weigh more)
+    was_cat, was, _ = scores(before_results(), BEFORE["levels"])
+    cats = list(by_cat)
     flat = sum(s[-1] for s in scored) / len(scored)
     counts = {LEVEL[k]: sum(s[2] == k for s in scored) for k in LEVEL}
     lead = "".join(f'<li class="chip l{k}"><b>{counts[LEVEL[k]]}</b> {html.escape(LEVEL[k])}</li>' for k in LEVEL)
     live_n = sum(1 for s in scored if s[4])
     summary = "".join(
-        f'<a class="card" href="#{c.lower().replace(" ", "-")}">{ring(by_cat[c], 92, 12)}<span class="cname">{html.escape(c)}</span>'
+        f'<a class="card" href="#{c.lower().replace(" ", "-")}">{ring(by_cat[c], 92, 12, prev=was_cat[c])}<span class="cname">{html.escape(c)}</span>'
         f'<span class="csub">{sum(s[0] == c for s in scored)} behaviours · {sum(s[0] == c and s[2] == MEASURED for s in scored)} measured</span></a>'
         for c in cats)
     sections = ""
@@ -191,19 +235,26 @@ def progress():
 <section class="panel lead"><div class="eyebrow">Progress · measured {html.escape(r.get("date", ""))}</div>
 <h1>What the AI player can do</h1>
 <div class="phero">
-<div class="phero-side">{ring(overall, 190, 22)}
+<div class="phero-side">{ring(overall, 190, 22, prev=was)}
 <p class="big">of the way to playing like a player</p>
 <p class="small">the mean of {len(cats)} categories, each counting once ({flat:.0f}% if each of the {len(scored)} behaviours
 counted once instead)</p>
+<p class="legend"><span class="key now"></span> now, {html.escape(r.get("date", ""))} · <span class="key was"></span> the generation
+before, {BEFORE["date"]}, {BEFORE["label"]}: {was:.0f}%</p>
 <ul class="chips">{lead}<li class="chip live"><b>{live_n}</b> seen live</li></ul></div>
-<figure class="phero-radar">{radar(by_cat)}<figcaption>Each axis one category, 0 at the centre to 100 at the edge.</figcaption></figure>
+<figure class="phero-radar">{radar(by_cat, prev=was_cat)}<figcaption>Each axis one category, 0 at the centre to 100 at the edge.</figcaption></figure>
 </div>
 <p>Every number on this page comes from a run anyone can repeat: the agent's own scenarios in the game's simulator, on
 {len(seeds)} seeds ({seeds[0]} to {seeds[-1]}) that no test and no fix was ever made on, at agent
 <code>{html.escape(r.get("agent", "?"))}</code> and game <code>{html.escape(r.get("game", "?"))}</code>.</p></section>
-<section class="panel paper"><h2>By category</h2><div class="cards">{summary}</div></section>
+<section class="panel paper"><h2>By category</h2><p class="legend"><span class="key now"></span> now ·
+<span class="key was"></span> the generation before ({BEFORE["date"]})</p><div class="cards">{summary}</div></section>
 {sections}
-<section class="panel paper" id="method"><h2>What each percentage means</h2>{SCORE}</section>
+<section class="panel paper" id="method"><h2>What each percentage means</h2>{SCORE}
+<h3>Generations</h3><table class="pt"><tr><th>when</th><th>what it was</th><th>progress</th></tr>
+<tr><td>{BEFORE["date"]}</td><td>{BEFORE["label"]}: gathering, crafting and the house built from nothing measured; no mine,
+no torch, no bed, chest or pile of its own (scored now by the same rules, on that day's run)</td><td>{bar(was)}</td></tr>
+<tr><td>{html.escape(r.get("date", ""))}</td><td>now</td><td>{bar(overall)}</td></tr></table></section>
 <section class="panel paper" id="protocol"><h2>How it is measured</h2>
 <p>A scenario is one task in a fresh world of the game's simulator, the agent alone in it: a seed, a starting pack, a
 budget of decisions, and a test read from the game when it ends (the coal in the pack; every cell of the home laid; the
