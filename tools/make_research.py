@@ -285,6 +285,7 @@ def research():
     body = f"""<script>window.MathJax={{tex:{{inlineMath:[['$','$']]}},chtml:{{scale:0.95}}}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 <main class="wrap research">
+<nav class="subtab"><a class="on" href="index.html">Notes</a><a href="progress.html">Progress</a></nav>
 <section class="panel lead"><div class="eyebrow">Research notes {badge}</div><h1>{title}</h1>
 {key_results()}
 <p class="files"><a href="notes/main.tex">LaTeX source</a> · <a href="live_counts.py">live counts</a> ·

@@ -222,15 +222,17 @@ def landing(posts):
 def crawl(posts):
     """sitemap.xml, for search engines (Search Console): every page a player reads. (No robots.txt: one is read only at
     the root of the domain, not under /nexel-website/.)"""
-    urls = [SITE, SITE + "news/", SITE + "research/", SITE + "play/"] + [f"{SITE}news/{p['slug']}.html" for p in posts]
+    urls = [SITE, SITE + "news/", SITE + "research/", SITE + "research/progress.html", SITE + "play/"] + [f"{SITE}news/{p['slug']}.html" for p in posts]
     (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                       + "".join(f"<url><loc>{u}</loc></url>\n" for u in urls) + "</urlset>\n")
 
 
 if __name__ == "__main__":
+    from make_progress import progress
     from make_research import research
     posts = news()
     landing(posts)
     research()
+    progress()
     crawl(posts)
     print("pages written")

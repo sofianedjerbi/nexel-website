@@ -190,3 +190,41 @@ kbd { display: inline-block; min-width: 33px; text-align: center; padding: 0 8px
 .paper b { color: var(--green-dk); font-weight: normal; }
 .paper .pics { display: flex; gap: 12px; flex-wrap: wrap; }
 .paper .pics img { flex: 1; min-width: 260px; width: 100%; image-rendering: pixelated; box-shadow: 0 0 0 var(--px) var(--ink); }
+
+/* research subtabs (Notes, Progress) and the progress page: bars, tables, levels */
+.subtab { display: flex; gap: 12px; margin: 0 0 18px; }
+.subtab a { background: var(--paper2); padding: 6px 15px; border: none; color: var(--ink2);
+  box-shadow: inset 0 0 0 var(--px) var(--ink); }
+.subtab a.on { background: var(--ink); color: var(--paper); }
+.pbar { display: inline-block; width: 160px; height: 15px; background: var(--paper2); vertical-align: middle;
+  box-shadow: inset 0 0 0 var(--px) var(--ink); margin-right: 9px; }
+.pbar span { display: block; height: 100%; background: var(--green); box-shadow: inset 0 calc(-1 * var(--px)) 0 var(--green-dk); }
+.pnum { font-weight: bold; }
+.big { font-size: 21px; }
+.pt { width: 100%; border-collapse: collapse; margin: 9px 0; }
+.pt th { text-align: left; color: var(--ink2); border-bottom: var(--px) solid var(--ink); padding: 6px 9px; }
+.pt td { border-bottom: var(--px) solid var(--shade); padding: 9px; vertical-align: top; }
+.pt small, .ci { color: var(--ink2); }
+.lvl.l0 { color: var(--warn); } .lvl.l1 { color: #b9770e; } .lvl.l2 { color: var(--ink2); } .lvl.l3 { color: var(--green-dk); }
+.levels { display: flex; flex-wrap: wrap; gap: 9px 24px; list-style: none; padding: 0; }
+
+/* progress page: the hero (gauge and specs radar), level chips, category cards, level tags */
+.phero { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(300px, 1.4fr); gap: 24px; align-items: center; }
+.phero-side { text-align: center; }
+.phero-side .big { margin: 9px 0 0; } .phero-side .small { color: var(--ink2); font-size: 15px; line-height: 21px; margin: 6px 0 15px; }
+.phero-radar { margin: 0; } .phero-radar svg { width: 100%; height: auto; display: block; }
+.phero-radar figcaption { text-align: center; color: var(--ink2); font-size: 14px; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; list-style: none; padding: 0; margin: 0; }
+.chip { padding: 3px 12px; background: var(--paper2); box-shadow: inset 0 0 0 var(--px) var(--ink); font-size: 15px; }
+.chip.l0 { background: #f3c7bd; } .chip.l1 { background: #f6deaa; } .chip.l2 { background: var(--cream); }
+.chip.l3, .chip.live { background: #cde6c3; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; }
+.card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 15px 9px;
+  background: var(--paper2); border: none; box-shadow: inset 0 0 0 var(--px) var(--ink), inset 0 calc(-2 * var(--px)) 0 calc(var(--px)) var(--shade); }
+.card:hover { background: var(--cream); }
+.cname { color: var(--ink); font-weight: bold; } .csub { color: var(--ink2); font-size: 14px; line-height: 18px; }
+.tag { display: inline-block; padding: 0 8px; font-size: 14px; box-shadow: inset 0 0 0 2px var(--ink); white-space: nowrap; }
+.tag.l0 { background: #f3c7bd; } .tag.l1 { background: #f6deaa; } .tag.l2 { background: var(--cream); } .tag.l3 { background: #cde6c3; }
+.tag-live { display: inline-block; margin-top: 4px; padding: 0 8px; font-size: 14px; background: var(--green); color: var(--cream); }
+@media (max-width: 760px) { .phero { grid-template-columns: 1fr; } }
+.chips li::before, .chips li::marker { content: none; display: none; }
