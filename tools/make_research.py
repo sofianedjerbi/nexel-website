@@ -280,7 +280,7 @@ def research():
     content = "".join(f'<section class="panel paper" id="{n}"><h2><a class="anchor" href="#{n}">{h}</a></h2>{b}</section>'
                       for n, h, b in secs)
     rev = re.search(r"revision (\d+) \(([^)]*)\)", author)
-    badge = f'<span class="badge">revision {rev.group(1)} · {rev.group(2)}</span>' if rev else ""
+    badge = f'<span class="rev">revision {rev.group(1)} · {rev.group(2)}</span>' if rev else ""
     src = "https://github.com/sofianedjerbi/nexel-website/tree/main/research"
     body = f"""<script>window.MathJax={{tex:{{inlineMath:[['$','$']]}},chtml:{{scale:0.95}}}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>

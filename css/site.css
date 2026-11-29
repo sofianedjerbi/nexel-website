@@ -127,7 +127,7 @@ kbd { display: inline-block; min-width: 33px; text-align: center; padding: 0 8px
 .research { padding-top: 36px; }
 .research .panel { margin-bottom: 27px; }
 .research .eyebrow { color: var(--ink2); text-transform: uppercase; font-size: 15px; }
-.research .badge { background: var(--green); color: #fff8e8; padding: 0 9px; margin-left: 9px; text-transform: none; }
+.research .rev { background: var(--green); color: #fff8e8; padding: 0 9px; margin-left: 9px; text-transform: none; }
 .research .lead h1 { margin: 9px 0 18px; }
 .research .files { color: var(--ink2); margin: 18px 0 0; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
