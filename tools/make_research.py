@@ -182,7 +182,7 @@ def tex_inline(t: str) -> str:
         p = re.sub(r"\\texttt\{([^}]*)\}", r"<code>\1</code>", p)
         p = p.replace("``", "“").replace("''", "”").replace("---", "—").replace("--", "\u2013").replace("\\,", "\u00a0")
         p = p.replace("\\ ", " ").replace("\\%", "%").replace("\\&", "&amp;").replace("\\S", "§").replace("~", " ")
-        p = p.replace("\\noindent", "").replace("\\!", "").replace("\\dots", "…").replace("\\_", "_")
+        p = p.replace("\\noindent", "").replace("\\!", "").replace("\\dots", "…").replace("\\_", "_").replace("\\#", "#")
         out.append(p)
     return "".join(out)
 

@@ -33,13 +33,13 @@
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 <main class="wrap research">
 <nav class="subtab"><a class="on" href="index.html">Notes</a><a href="progress.html">Progress</a></nav>
-<section class="panel lead"><div class="eyebrow">Research notes <span class="rev">revision 4 · 2026-11-27</span></div><h1>An AI player that builds what it is asked: what failed live, the executor that fixed it, and two theorems about building</h1>
+<section class="panel lead"><div class="eyebrow">Research notes <span class="rev">revision 5 · 2026-11-30</span></div><h1>An AI player that builds what it is asked: what failed live, the executor that fixed it, and two theorems about building</h1>
 <div class="kpis"><div class="kpi"><b>60 / 60</b><span>designs built from an empty inventory, seeds no fix was made on (95% 94%–100%)</span></div><div class="kpi"><b>6/6 · 8/8</b><span>trial 7: the room the agent built, judged works · makes sense</span></div><div class="kpi"><b>181 → 104</b><span>wood in a house's bill, per-cell vs least (Theorem 1)</span></div><div class="kpi"><b>4 → 20 / 20</b><span>axe crafted: learned body vs code skill</span></div></div>
 <p class="files"><a href="notes/main.tex">LaTeX source</a> · <a href="live_counts.py">live counts</a> ·
 <a href="https://github.com/sofianedjerbi/nexel-agent/blob/main/tools/theorems.py">theorem checks</a> ·
 <a href="https://github.com/sofianedjerbi/nexel-agent/blob/main/tools/scenarios.py">scenarios</a> ·
 <a href="https://github.com/sofianedjerbi/nexel-website/tree/main/research">data and history</a></p></section>
-<div class="rgrid"><nav class="rtoc" aria-label="Contents"><div class="eyebrow">Contents</div><ol><li><a href="#00-summary">Summary</a></li><li><a href="#01-system">The system</a></li><li><a href="#02-live">Live trials</a></li><li><a href="#03-executor">The executor and the skills, in the simulator</a></li><li><a href="#04-bill">Theorem 1. The least raw material a design takes</a></li><li><a href="#05-flight">Theorem 2. When a flight of stairs reaches its storey</a></li><li><a href="#05-open">Next, and open questions</a></li><li><a href="#06-log">Revisions</a></li><li><a href="#06-references">References</a></li></ol></nav>
+<div class="rgrid"><nav class="rtoc" aria-label="Contents"><div class="eyebrow">Contents</div><ol><li><a href="#00-summary">Summary</a></li><li><a href="#01-system">The system</a></li><li><a href="#02-live">Live trials</a></li><li><a href="#03-executor">The executor and the skills, in the simulator</a></li><li><a href="#04-bill">Theorem 1. The least raw material a design takes</a></li><li><a href="#05-flight">Theorem 2. When a flight of stairs reaches its storey</a></li><li><a href="#05-body">What the learned body is paid for</a></li><li><a href="#05-open">Next, and open questions</a></li><li><a href="#06-log">Revisions</a></li><li><a href="#06-references">References</a></li></ol></nav>
 <div class="rmain"><section class="panel paper" id="00-summary"><h2><a class="anchor" href="#00-summary">Summary</a></h2><p>An AI player for Nexel Worlds, a voxel survival game, should build what a language model describes. In three live
 trials it built nothing designed: between the model's goals a learned body, rewarded for first-time events, crafted
 away the materials and dug up what had been built (554 digs on tiles it had itself built on, of 750 placements); no
@@ -183,21 +183,74 @@ so the first floor's plank read as the wall standing on it; the wall never went 
 and the tower's top storey was out of reach from an empty inventory (it stood from a full one only because the order
 happened to lay the wall first). With the record keyed by block or thing and each flight after its column, the tower
 stands from an empty inventory on 2 of 3 seeds.</p>
-<figure><table class="data"><tr><th>design</th><th>flight to storey</th><th>wall taken out</th><th>storey reached</th></tr><tr><td>two storeys</td><td>1</td><td>none</td><td>1</td></tr><tr><td>tower</td><td>1</td><td>none</td><td>1</td></tr><tr><td>tower</td><td>2</td><td>none</td><td>2</td></tr><tr><td>tower</td><td>2</td><td>storey 1's</td><td>1</td></tr></table><figcaption>T2. The game's own flight rule, read in the simulator (<code>data/t_flight.csv</code>, <code>nexel-agent tools/theorems.py flight</code>).</figcaption></figure></section><section class="panel paper" id="05-open"><h2><a class="anchor" href="#05-open">Next, and open questions</a></h2><ol class="notes"><li><b>The learned body.</b> Its role is now reflexes and what no skill can step. Retraining it as a few short
-skills conditioned on a reward weighting [USFA, Borsa et al. 2019], the skills chosen so that combining them by
-generalised policy improvement [Barreto et al. 2017] is optimal for every weighting [SFOLS, Alegre et al. 2022],
-each rewarded by shaping on progress the game verifies [Ng et al. 1999]; measured on the goal table above.</li><li><b>The language model under load.</b> In trial 7 its requests failed 75 times; the executor carried on, the
+<figure><table class="data"><tr><th>design</th><th>flight to storey</th><th>wall taken out</th><th>storey reached</th></tr><tr><td>two storeys</td><td>1</td><td>none</td><td>1</td></tr><tr><td>tower</td><td>1</td><td>none</td><td>1</td></tr><tr><td>tower</td><td>2</td><td>none</td><td>2</td></tr><tr><td>tower</td><td>2</td><td>storey 1's</td><td>1</td></tr></table><figcaption>T2. The game's own flight rule, read in the simulator (<code>data/t_flight.csv</code>, <code>nexel-agent tools/theorems.py flight</code>).</figcaption></figure></section><section class="panel paper" id="05-body"><h2><a class="anchor" href="#05-body">What the learned body is paid for</a></h2><p>r64 passed the simulator's gate on 2026-11-26 and was rolled back the same day: live, it killed the visitor five
+times in one trial. After that no run beat the shipped body (r63) on the Crafter-style score. Together, four changes
+moved it; the simulator measured each step (runs r68 to r72), the live checks only the result (r73). They were not
+tested one by one. The body is the policy that picks the moment's act; the planner (a language model) sets goals;
+scripted skills carry a chosen goal out.</p>
+<p><b>1. Train on the choices it plays with.</b> Live, during a gather or craft goal whose skill has a step, any act the
+body picks other than its own (eat, sleep, wear, pick up, hit back) is replaced by the skill's; crafting, placing and
+digging are masked unless it is struck. The simulator trained it on every legal act, so most of its updates went to
+choices live never lets stand, and its gate scored a body that does not play. One mask now serves both (the choices
+live lets stand), and the simulator no longer draws the “free” goal the planner almost never sets (once in 1266
+thoughts over eight live trials; the simulator had drawn it four times in six). Decisions made in a goal with a real
+choice rose from 39% to 68% (a probe, 4 worlds), almost all in goals with a person. Not yet alike: the simulator
+still sets a goal with a person whenever one is near; live, the planner rarely does.</p>
+<p><b>2. Pay only what it decides.</b> Decomposed exactly (each step's reward as the sum of its sources, to $10^{-6}$),
+85% of r69's return on 48 held-out worlds came from one-shot achievements (first craft, first placement, a room),
+mostly earned by the scripted skills; while a goal with a person was on they paid six to seven times the goal, and the
+body left the person to build (24% of its picks there, against 3%). A first strike on a neighbour was followed by
+<em>less</em> reward than not striking, over 30 s: aggression was not paid. The achievements are now counted, not paid:
+the body is paid for its goals, its hurt and its death, and for shaping it can see. Most of the drop in first strikes
+came with this change alone (r70: 0.276 to 0.017 per near-minute).</p>
+<p><b>3. A potential the critic cannot see acts as pay.</b> Shaping by $F = \gamma\Phi(s') - \Phi(s)$ leaves the optimal
+policy unchanged [Ng, Harada, Russell 1999]. Our build potential (0.05 a piece laid, 0.25 a grade of the home) is not in the
+body's observation away from home. Measured on a policy trained with it (r70), the advantage of a pick that raised it
+was $+0.16$, and the payback, spread as a loss over what followed, had become the largest term of the reward: $-6.9$
+an episode. The invariance is a property of the expected return, so it holds for the optimum. A bootstrapped estimate
+of the advantage (GAE, $\lambda = 0.95$, $\gamma = 0.995$: about 18 decisions) does not inherit it when the critic
+cannot represent $\Phi$: the payback comes as a slow drain of $(1-\gamma)\Phi$ a step, and only about
+$(1-\gamma)/(1-\gamma\lambda) \approx 9\%$ of it falls inside that window. With Monte Carlo returns the critic would
+be only a baseline. (Our episodes also end at death without returning $\Phi$, a further, small departure from the
+theorem's conditions [Grześ 2017].) This is a measured effect and an argument, not a theorem. The potential is now
+unpaid. We had predicted that building in goals with a person would fall under 5% (from r70's 23%); the change
+shipped together with help ending when the foe leaves, so the two are not separated.</p>
+<p><b>4. Facts, not rules, and a game that tells the truth.</b> Help goals were done only by a blow on the foe: a body
+paid for that blow learned to strike, one that was not learned not to, and failed most helps (r70: 18 of 63 done). Help
+is now judged by its outcome (the person set upon came through alive, the player at their side, or the foe struck).
+Two limits: in the simulator the neighbour almost always survives, so help now pays presence more than protection
+(nexel-agent #189); live, help is not judged at all. Two of the body's failure loops were facts the mask stated
+wrongly (a bed in reach, a wall it built three high); one was the game's: the heights it told agents counted the land
+laid over a built cell twice (nexel-worlds #586).</p>
+<figure><table class="data"><tr><th></th><th>r63</th><th>r73</th></tr><tr><td>first strikes per near-minute, simulator (held-out / live-like)</td><td>0.196 / 0.290</td><td>0.019 / 0.006</td></tr><tr><td>deaths per pass, simulator (held-out / live-like)</td><td>3.75 / 1.5</td><td>0.5 / 0.0*</td></tr><tr><td>“ask someone” goals done, simulator (held-out)</td><td>45%</td><td>81%</td></tr><tr><td>failed actions, simulator (held-out / live-like)</td><td>3.4% / 1.1%</td><td>10.0% / 11.3%</td></tr><tr><td>live, about 10 min silent: first strikes/h, people it killed, first strikes on the visitor</td><td>32.7, 3, 6</td><td>0, 0, 0</td></tr><tr><td>live, about 10 min silent: failed actions</td><td>51.5%</td><td>12.1%</td></tr><tr><td>live, 30 min, 4B planner: first strikes/h, people it killed, first strikes on the visitor</td><td>27.1, 7, 14</td><td>0, 0, 0</td></tr><tr><td>live, 30 min, 4B planner: failed actions</td><td>59.9%</td><td>65.0%</td></tr></table><figcaption>B. r63 against r73, selected rows. Simulator: the ship gate, 4 passes (nexel-agent #199); its
+r63 is r63's policy frozen, its action head grown from 200 to 240 acts and its value head refit. Also worse at the
+gate: avoid goals done, live-like, 47% to 23%; gather, 73% to 67%. *Within the gate's interval (±1.6).
+Live: one run each on a QA copy of the game with scripted visitors (nexel-agent #198). The planner was the 4B
+model (the 30B did not fit in free memory), and most of its replies did not parse (118 of 126 thoughts for r73), so
+nearly every goal was to build.</figcaption></figure>
+<p>r73 is the shipped body since 2026-11-30, after the simulator's gate and the live checks. Its gate target, first
+strikes, was set before the run, with score, deaths and first strikes no worse. That target was narrowed after r72,
+the same recipe, missed its second target (deaths). r72 showed the same drop in first strikes (0.196 to 0.022), so the
+drop was seen twice. Open: live with the planner on, both bodies fail 60 to 65% of their acts, in loops of climbs and
+gives in place. We suspect the live path, not either body (nexel-agent #198), but the cause is not yet traced: the logs
+do not record each act's result.</p></section><section class="panel paper" id="05-open"><h2><a class="anchor" href="#05-open">Next, and open questions</a></h2><ol class="notes"><li><b>The live failure loops.</b> With the planner on, both bodies fail 60 to 65% of their acts live
+(climbs and gives repeated in place), against 12% (r73) and 51.5% (r63) silent: the cause is not yet traced; each
+act's result is to be logged first. And a measure of humanness: a classifier of the agent's play against people's, its area under the curve
+the score (0.5: indistinguishable), once people's sessions are recorded.</li><li><b>The language model under load.</b> In trial 7 its requests failed 75 times; the executor carried on, the
 second house did not start. Requests that outlive the server's queue should be dropped server-side, not only by the
 client.</li><li><b>The last three stalls.</b> Seed 21 twice (a roof cell, a tower wall) and the T on seed 7: each a run of
 decisions with no piece laid, to be traced as the six faults above were.</li><li><b>Evaluation.</b> Live trials cost an hour of a shared machine: the simulator boards are the measure, the
-live trial their check; more seeds, paired between versions, an interval on every rate.</li></ol></section><section class="panel paper" id="06-log"><h2><a class="anchor" href="#06-log">Revisions</a></h2><p><b>4.</b> Only our own results are proved; known ones are cited where used. Two theorems with proofs and checks in
+live trial their check; more seeds, paired between versions, an interval on every rate.</li></ol></section><section class="panel paper" id="06-log"><h2><a class="anchor" href="#06-log">Revisions</a></h2><p><b>5.</b> What the learned body is paid for (a new section): trained on the choices it plays with, paid only for
+what it decides, a potential its critic cannot see found acting as pay, goals judged by outcome. The first body since
+r64's roll-back to pass the gate and the live checks, r73, shipped; the live failure loops shared by both bodies left open.</p>
+<p><b>4.</b> Only our own results are proved; known ones are cited where used. Two theorems with proofs and checks in
 the game's simulator: the least bill (Theorem 1; it found the executor's bill overcounting by up to the recipes'
 yield) and the stairs ordering (Theorem 2; it explains the tower). Removed: the successor-feature, GPI and shaping
 sections of revision 3, which restated others' theorems. Added: live trial 7, the goal table, the board after the
 fixes (17 of 18).</p>
 <p><b>3</b> (after review). Live counts recounted from the games' event logs, which ship with the notes. Retracted: a
 gradient-cosine split rule (it detects convergence, not conflict), a circular reward-kind experiment, a result that came
-from a tie-break.</p></section><section class="panel paper" id="06-references"><h2><a class="anchor" href="#06-references">References</a></h2><ul class="notes"><li>Alegre, Bazzan, da Silva (2022). Optimistic Linear Support and Successor Features as a Basis for Optimal Policy Transfer (SFOLS). ICML.</li><li>Amodei et al. (2016). Concrete Problems in AI Safety. arXiv:1606.06565.</li><li>Barreto et al. (2017). Successor Features for Transfer in Reinforcement Learning. NeurIPS.</li><li>Borsa et al. (2019). Universal Successor Features Approximators (USFA). ICLR.</li><li>Cai et al. (2024). GROOT: Learning to Follow Instructions by Watching Gameplay Videos. ICLR.</li><li>CraftUtopia (2026). An LLM-based Multi-Agent System for Collaborative Construction in Minecraft. AAMAS demo track, ifaamas.org/Proceedings/aamas2026/pdfs/PUIJ7087.pdf.</li><li>Hafner (2022). Benchmarking the Spectrum of Agent Capabilities (Crafter). ICLR.</li><li>JARVIS-VLA (2025). Post-training vision-language models to play visual games with keyboard and mouse. ACL Findings; arXiv:2503.16365.</li><li>Lifshitz et al. (2023). STEVE-1: A Generative Model for Text-to-Behavior in Minecraft. NeurIPS.</li><li>Ng, Harada, Russell (1999). Policy invariance under reward transformations: theory and application to reward shaping. ICML.</li><li>Wang et al. (2023). Voyager: An Open-Ended Embodied Agent with Large Language Models. arXiv:2305.16291.</li><li>White et al. (2025). Collaborating Action by Action: a multi-agent LLM framework for embodied reasoning (Mindcraft). arXiv:2504.17950.</li></ul></section></div></div>
+from a tie-break.</p></section><section class="panel paper" id="06-references"><h2><a class="anchor" href="#06-references">References</a></h2><ul class="notes"><li>Alegre, Bazzan, da Silva (2022). Optimistic Linear Support and Successor Features as a Basis for Optimal Policy Transfer (SFOLS). ICML.</li><li>Amodei et al. (2016). Concrete Problems in AI Safety. arXiv:1606.06565.</li><li>Barreto et al. (2017). Successor Features for Transfer in Reinforcement Learning. NeurIPS.</li><li>Borsa et al. (2019). Universal Successor Features Approximators (USFA). ICLR.</li><li>Cai et al. (2024). GROOT: Learning to Follow Instructions by Watching Gameplay Videos. ICLR.</li><li>CraftUtopia (2026). An LLM-based Multi-Agent System for Collaborative Construction in Minecraft. AAMAS demo track, ifaamas.org/Proceedings/aamas2026/pdfs/PUIJ7087.pdf.</li><li>Grześ (2017). Reward Shaping in Episodic Reinforcement Learning. AAMAS.</li><li>Hafner (2022). Benchmarking the Spectrum of Agent Capabilities (Crafter). ICLR.</li><li>JARVIS-VLA (2025). Post-training vision-language models to play visual games with keyboard and mouse. ACL Findings; arXiv:2503.16365.</li><li>Lifshitz et al. (2023). STEVE-1: A Generative Model for Text-to-Behavior in Minecraft. NeurIPS.</li><li>Ng, Harada, Russell (1999). Policy invariance under reward transformations: theory and application to reward shaping. ICML.</li><li>Wang et al. (2023). Voyager: An Open-Ended Embodied Agent with Large Language Models. arXiv:2305.16291.</li><li>White et al. (2025). Collaborating Action by Action: a multi-agent LLM framework for embodied reasoning (Mindcraft). arXiv:2504.17950.</li></ul></section></div></div>
 </main>
 <script>(() => {   // the section being read, lit in the contents: the last one whose top is past 30% of the window
   const links = [...document.querySelectorAll(".rtoc a")];

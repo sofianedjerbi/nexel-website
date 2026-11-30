@@ -1,9 +1,9 @@
 \section*{Next, and open questions}
 \begin{enumerate}
-\item \textbf{The learned body.} Its role is now reflexes and what no skill can step. Retraining it as a few short
-skills conditioned on a reward weighting [USFA, Borsa et al.\ 2019], the skills chosen so that combining them by
-generalised policy improvement [Barreto et al.\ 2017] is optimal for every weighting [SFOLS, Alegre et al.\ 2022],
-each rewarded by shaping on progress the game verifies [Ng et al.\ 1999]; measured on the goal table above.
+\item \textbf{The live failure loops.} With the planner on, both bodies fail 60 to 65\% of their acts live
+(climbs and gives repeated in place), against 12\% (r73) and 51.5\% (r63) silent: the cause is not yet traced; each
+act's result is to be logged first. And a measure of humanness: a classifier of the agent's play against people's, its area under the curve
+the score (0.5: indistinguishable), once people's sessions are recorded.
 \item \textbf{The language model under load.} In trial 7 its requests failed 75 times; the executor carried on, the
 second house did not start. Requests that outlive the server's queue should be dropped server-side, not only by the
 client.
