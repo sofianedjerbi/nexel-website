@@ -98,14 +98,11 @@ def results():
 
 
 GEN_28 = 18.0                 # the 2026-11-28 generation, as this page scored it then (its rows are in git: a314d4e)
+GEN_29M = 27.0                # the 2026-11-29 morning generation, as this page scored it then (nexel-agent 53c1e4d)
 BLUE = "#3f6fa6"
-# The previous generation, scored by the same rules: the agent of this morning (2026-11-29, nexel-agent 53c1e4d), on
-# its own run of the held-out seeds 1000 to 1019 (research/data/progress_before.json), before the gear ladder: its
-# levels are those it had then where they differ from now (mining: coal only).
-BEFORE = {"date": "2026-11-29, morning", "label": "the home's wave, no gear past stone", "levels": {
-    "Smelts ore into ingots": (MISSING, []),
-    "Climbs the gear ladder: copper, iron, titanium tools": (PARTLY, []),
-    "Makes and wears armour": (MISSING, [])}}
+# The previous generation, scored by the same rules: the agent of 2026-11-29 afternoon (nexel-agent 220e93e, the gear
+# ladder), its own run of the held-out seeds 2000 to 2019 (research/data/progress_before.json); its levels are now's.
+BEFORE = {"date": "2026-11-29, afternoon", "label": "the gear ladder", "levels": {}}
 
 
 def before_results():
@@ -234,10 +231,11 @@ def progress():
 <h1>What the AI player can do</h1>
 <div class="phero">
 <div class="phero-side">{ring(overall, 190, 22, prev=was)}
-<p class="big">of the way to playing like a player</p>
+<p class="big">of what a player can do, as the simulator measures it</p>
 <p class="small">the mean of {len(cats)} categories, each counting once ({flat:.0f}% if each of the {len(scored)} behaviours
 counted once instead); {seen:.0f}% read at the success shares seen, not at the lower end of their
-intervals</p>
+intervals. It measures what it can do, mostly its skills, not how human it is: a scripted bot crafting 300 times an
+hour would score as well. A measure of that is being built: a classifier telling its play from people's (nexel-agent #179).</p>
 <p class="legend"><span class="key now"></span> now, {html.escape(r.get("date", ""))} · <span class="key was"></span> the generation
 before, {BEFORE["date"]}, {BEFORE["label"]}: {was:.0f}%</p>
 <ul class="chips">{lead}<li class="chip live"><b>{live_n}</b> seen live</li></ul></div>
@@ -254,10 +252,14 @@ before, {BEFORE["date"]}, {BEFORE["label"]}: {was:.0f}%</p>
 <h3>Generations</h3><table class="pt"><tr><th>when</th><th>what it was</th><th>progress</th></tr>
 <tr><td>2026-11-28</td><td>gathering, crafting and the house built from nothing measured; no mine, no torch, no bed,
 chest or pile of its own</td><td>{bar(GEN_28)}</td></tr>
-<tr><td>{BEFORE["date"]}</td><td>{BEFORE["label"]}: a home it designed, lit, slept in, stored in; coal mined; its pile
-taken back (scored by the same rules, on its own run)</td><td>{bar(was)}</td></tr>
-<tr><td>{html.escape(r.get("date", ""))}, afternoon</td><td>now: copper and iron mined, smelted, made into tools, a sword and
-armour; on fresh seeds ({seeds[0]} to {seeds[-1]}), those before having been used for its fixes</td><td>{bar(overall)}</td></tr></table></section>
+<tr><td>2026-11-29, morning</td><td>the home's wave, no gear past stone: a home it designed, lit, slept in, stored in; coal
+mined; its pile taken back</td><td>{bar(GEN_29M)}</td></tr>
+<tr><td>{BEFORE["date"]}</td><td>{BEFORE["label"]}: copper and iron mined, smelted, made into tools, a sword and armour, on
+fresh seeds (scored by the same rules, on its own run)</td><td>{bar(was)}</td></tr>
+<tr><td>{html.escape(r.get("date", ""))}</td><td>now: no hand-written decision rule left of the ten audited (where to live and
+mine, when to sleep, store, fetch, fight on: the planner's or the body's); the body trained on the choices and goals it
+plays with; on the same seeds ({seeds[0]} to {seeds[-1]}). Gear dipped with the game's update, its tools now wearing out
+(iron sword 17 to 14 of 20 with the agent unchanged: nexel-agent #185)</td><td>{bar(overall)}</td></tr></table></section>
 <section class="panel paper" id="protocol"><h2>How it is measured</h2>
 <p>A scenario is one task in a fresh world of the game's simulator, the agent alone in it: a seed, a starting pack, a
 budget of decisions, and a test read from the game when it ends (the coal in the pack; every cell of the home laid; the
