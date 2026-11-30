@@ -226,8 +226,9 @@ laid over a built cell twice (nexel-worlds #586).</p>
 r63 is r63's policy frozen, its action head grown from 200 to 240 acts and its value head refit. Also worse at the
 gate: avoid goals done, live-like, 47% to 23%; gather, 73% to 67%. *Within the gate's interval (±1.6).
 Live: one run each on a QA copy of the game with scripted visitors (nexel-agent #198). The planner was the 4B
-model (the 30B did not fit in free memory), and most of its replies did not parse (118 of 126 thoughts for r73), so
-nearly every goal was to build.</figcaption></figure>
+model (the 30B did not fit in free memory). Many of its replies did not parse (59 of 126 thoughts for r73, 77 of
+115 for r63), each one cut at the 200-token cap on a reply (nexel-agent #202), and nearly every goal it set was to
+build.</figcaption></figure>
 <p>r73 is the shipped body since 2026-11-30, after the simulator's gate and the live checks. Its gate target, first
 strikes, was set before the run, with score, deaths and first strikes no worse. That target was narrowed after r72,
 the same recipe, missed its second target (deaths). r72 showed the same drop in first strikes (0.196 to 0.022), so the
@@ -242,7 +243,9 @@ client.</li><li><b>The last three stalls.</b> Seed 21 twice (a roof cell, a towe
 decisions with no piece laid, to be traced as the six faults above were.</li><li><b>Evaluation.</b> Live trials cost an hour of a shared machine: the simulator boards are the measure, the
 live trial their check; more seeds, paired between versions, an interval on every rate.</li></ol></section><section class="panel paper" id="06-log"><h2><a class="anchor" href="#06-log">Revisions</a></h2><p><b>5.</b> What the learned body is paid for (a new section): trained on the choices it plays with, paid only for
 what it decides, a potential its critic cannot see found acting as pay, goals judged by outcome. The first body since
-r64's roll-back to pass the gate and the live checks, r73, shipped; the live failure loops shared by both bodies left open.</p>
+r64's roll-back to pass the gate and the live checks, r73, shipped; the live failure loops shared by both bodies left open.
+Corrected the same day: the planner's unparsed replies were 59 of 126, not 118 (each counted twice), all cut at its
+token cap.</p>
 <p><b>4.</b> Only our own results are proved; known ones are cited where used. Two theorems with proofs and checks in
 the game's simulator: the least bill (Theorem 1; it found the executor's bill overcounting by up to the recipes'
 yield) and the stairs ordering (Theorem 2; it explains the tower). Removed: the successor-feature, GPI and shaping

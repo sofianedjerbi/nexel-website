@@ -58,8 +58,9 @@ live, 30\,min, 4B planner: failed actions & 59.9\% & 65.0\% \\\bottomrule
 r63 is r63's policy frozen, its action head grown from 200 to 240 acts and its value head refit. Also worse at the
 gate: avoid goals done, live-like, 47\% to 23\%; gather, 73\% to 67\%. *Within the gate's interval (±1.6).
 Live: one run each on a QA copy of the game with scripted visitors (nexel-agent \#198). The planner was the 4B
-model (the 30B did not fit in free memory), and most of its replies did not parse (118 of 126 thoughts for r73), so
-nearly every goal was to build.}
+model (the 30B did not fit in free memory). Many of its replies did not parse (59 of 126 thoughts for r73, 77 of
+115 for r63), each one cut at the 200-token cap on a reply (nexel-agent \#202), and nearly every goal it set was to
+build.}
 \end{table}
 r73 is the shipped body since 2026-11-30, after the simulator's gate and the live checks. Its gate target, first
 strikes, was set before the run, with score, deaths and first strikes no worse. That target was narrowed after r72,
