@@ -28,7 +28,8 @@ CATALOGUE = [
     ("Gathering and making", "Gets back out of its own mine", MEASURED, ["climb out of its mine"], False,
      "the walk up its stairs, or steps cut up when its tunnel is cut"),
     ("Home and base", "Builds a home it designed: walls, door, floor, a roof of mixed materials", MEASURED,
-     ["build house from nothing"], True, "trials 13 and 14: houses judged 6/6 and 8/8"),
+     ["build house from nothing"], True, "trials 13 and 14: houses judged 6/6 and 8/8; the trial of 2026-11-30 (main "
+     "91439f4): 0 of 6, 1041 placements refused (nexel-agent#197)"),
     ("Home and base", "Lights its home with torches; the campfire outside by the door", MEASURED,
      ["lit house from nothing"], False, "torch hung on the wall beside it (nexel-worlds#431)"),
     ("Home and base", "Sleeps in its bed, so it wakes there after dying", MEASURED, ["sleep in its bed"], False, ""),
@@ -42,10 +43,12 @@ CATALOGUE = [
     ("Home and base", "Moves its base when the place is bad", MISSING, [], False, ""),
     ("Home and base", "Marks its home: a sign, a mailbox", MISSING, [], False, ""),
     ("Survival", "Goes back for its things after dying", MEASURED, ["take back its pile"], False, ""),
-    ("Survival", "Avoids danger it cannot win", PARTLY, [], True, "the learned body flees when hurt; no planning"),
-    ("Survival", "Keeps food stocked, cooks meat", PARTLY, [], True, "eats what it carries; never cooks"),
+    ("Survival", "Avoids danger it cannot win", PARTLY, [], True, "the learned body flees when hurt; no planning. "
+     "The shipped body (r73) does worse at avoid goals in the simulator: 47% to 23% (nexel-agent#199)"),
+    ("Survival", "Keeps food stocked, cooks meat", PARTLY, [], True,
+     "eats what it carries; cooking is built (a campfire with fuel, nexel-agent#196), never seen live"),
     ("Gear and progression", "Smelts ore into ingots", MEASURED, ["smelt copper ingot"], False,
-     "at a campfire it makes and puts down in its mine, one coal an ingot"),
+     "in a furnace it makes and sets down: the ore and coal or wood put in, the ingot taken out once made (#196)"),
     ("Gear and progression", "Climbs the gear ladder: copper, iron, titanium tools", MEASURED,
      ["craft copper pickaxe", "craft iron sword"], False, "copper and iron, from an empty pack; titanium not yet"),
     ("Gear and progression", "Makes and wears armour", MEASURED, ["craft copper helmet"], False,
@@ -55,9 +58,12 @@ CATALOGUE = [
     ("Getting around", "Takes a boat across the water", MISSING, [], False, ""),
     ("Getting around", "Lays paths between the places it goes", MISSING, [], False, ""),
     ("Talking and playing with people", "Answers every message, at once, on topic", PARTLY, [], True,
-     "answers at the model's pace, 20 to 30 s, and turns back to its task"),
-    ("Talking and playing with people", "Gives and asks; trades", BUILT, [], True, ""),
-    ("Talking and playing with people", "Reacts when hit: asks why, hits back, keeps away", MISSING, [], False, ""),
+     "answers in about 2 s (heard to sent, median); 7 of 11 lines answered in 30 s, some off topic"),
+    ("Talking and playing with people", "Gives and asks; trades", BUILT, [], True,
+     "trial of 2026-11-30: gave 7, met 3 of the 5 asks it could"),
+    ("Talking and playing with people", "Reacts when hit: asks why, hits back, keeps away", PARTLY, [], False,
+     "hits back (since 2026-11-23) and can set an avoid goal; never asks why. Its one live fight (2026-11-30) was one "
+     "it began, and it killed the visitor"),
     ("Talking and playing with people", "Takes up what others propose, as a shared goal", PARTLY, [], False,
      "goals set aside and taken up again (agenda); proposals not read as goals"),
     ("Talking and playing with people", "Follows a friend, works beside them", PARTLY, [], False, "stays with a person"),
@@ -70,7 +76,8 @@ CATALOGUE = [
     ("Curiosity and animals", "Hunts for meat and hide", PARTLY, [], True, "the learned body hits animals, not for a purpose"),
     ("Fighting", "Fights with its best weapon, armoured", PARTLY, [], True, "fists or a spear; no armour"),
     ("Fighting", "Defends a friend; prepares for a boss with others", MISSING, [], False, ""),
-    ("Purpose", "Sets its own goals and chains them", PARTLY, [], True, "the planner picks a goal now and then; no agenda of its own"),
+    ("Purpose", "Sets its own goals and chains them", PARTLY, [], True,
+     "a goal each thought (96 in 30 min), aims kept, gather then craft chained live; its home stayed 0 of 6"),
     ("Purpose", "Feels progress: the next tier, a bigger house", MISSING, [], False, ""),
 ]
 POINTS = {MISSING: 0, PARTLY: 15, BUILT: 30}
@@ -99,6 +106,7 @@ def results():
 
 GEN_28 = 18.0                 # the 2026-11-28 generation, as this page scored it then (its rows are in git: a314d4e)
 GEN_29M = 27.0                # the 2026-11-29 morning generation, as this page scored it then (nexel-agent 53c1e4d)
+GEN_30M = 31.9                # the 2026-11-30 morning generation, as this page scored it then (nexel-agent 307b104; rows: 4ad47d4)
 BLUE = "#3f6fa6"
 # The previous generation, scored by the same rules: the agent of 2026-11-29 afternoon (nexel-agent 220e93e, the gear
 # ladder), its own run of the held-out seeds 2000 to 2019 (research/data/progress_before.json); its levels are now's.
@@ -256,10 +264,15 @@ chest or pile of its own</td><td>{bar(GEN_28)}</td></tr>
 mined; its pile taken back</td><td>{bar(GEN_29M)}</td></tr>
 <tr><td>{BEFORE["date"]}</td><td>{BEFORE["label"]}: copper and iron mined, smelted, made into tools, a sword and armour, on
 fresh seeds (scored by the same rules, on its own run)</td><td>{bar(was)}</td></tr>
-<tr><td>{html.escape(r.get("date", ""))}</td><td>now: no hand-written decision rule left of the ten audited (where to live and
+<tr><td>2026-11-30, morning</td><td>no hand-written decision rule left of the ten audited (where to live and
 mine, when to sleep, store, fetch, fight on: the planner's or the body's); the body trained on the choices and goals it
-plays with; on the same seeds ({seeds[0]} to {seeds[-1]}). Gear dipped with the game's update, its tools now wearing out
-(iron sword 17 to 14 of 20 with the agent unchanged: nexel-agent #185)</td><td>{bar(overall)}</td></tr></table></section>
+plays with. Gear dipped with the game's update, its tools now wearing out (iron sword 17 to 14 of 20 with the agent
+unchanged: nexel-agent #185)</td><td>{bar(GEN_30M)}</td></tr>
+<tr><td>{html.escape(r.get("date", ""))}, evening</td><td>now, on the same seeds ({seeds[0]} to {seeds[-1]}): the body r73
+shipped (in the simulator's gate, first strikes on neighbours 0.196 to 0.019 a near-minute, asks for help done 45% to 81%:
+no row here measures either); smelting in the game's furnace. The skills measured here are as they were, but the copper
+pickaxe, 12 to 9 of 20 (to be traced). Live, a 30-minute trial failed 33% of its acts, against 65% that morning and 22 to
+26% a week before: a repair, not yet a gain</td><td>{bar(overall)}</td></tr></table></section>
 <section class="panel paper" id="protocol"><h2>How it is measured</h2>
 <p>A scenario is one task in a fresh world of the game's simulator, the agent alone in it: a seed, a starting pack, a
 budget of decisions, and a test read from the game when it ends (the coal in the pack; every cell of the home laid; the
