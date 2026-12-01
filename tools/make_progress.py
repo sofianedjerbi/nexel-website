@@ -354,7 +354,9 @@ in the other).</p>
 rules above, each with the same simulator run ({html.escape(r.get("date", ""))}: the skills it measures did not change)
 and its own live trials. The generations before 2026-11-30 afternoon (the gear ladder of 2026-11-29, the morning of
 2026-11-30, r73 as shipped) are being benchmarked live the same way, on today's game; each version is to have two or
-three trials, and this page fills in as they end.</p>
+three trials, and this page fills in as they end. A trial is what happened in it, harness included: in the first
+trial of 0e3763a the scripted visitor was put on a tree by a dev teleport, and the body spent its last ten minutes
+stepping into her tile (2,220 of its acts refused: nexel-agent #231); every version runs the same visitor.</p>
 <table class="pt"><tr><th>when</th><th>what it was</th><th>progress</th></tr>
 <tr><td>2026-11-28</td><td>gathering, crafting and the house built from nothing measured; no mine, no torch, no bed,
 chest or pile of its own</td><td>{bar(GEN_28)}</td></tr>
