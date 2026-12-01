@@ -272,7 +272,13 @@ unchanged: nexel-agent #185)</td><td>{bar(GEN_30M)}</td></tr>
 shipped (in the simulator's gate, first strikes on neighbours 0.196 to 0.019 a near-minute, asks for help done 45% to 81%:
 no row here measures either); smelting in the game's furnace. The skills measured here are as they were, but the copper
 pickaxe, 12 to 9 of 20 (to be traced). Live, a 30-minute trial failed 33% of its acts, against 65% that morning and 22 to
-26% a week before: a repair, not yet a gain</td><td>{bar(overall)}</td></tr></table></section>
+26% a week before: a repair, not yet a gain</td><td>{bar(overall)}</td></tr>
+<tr><td>2026-12-01, night</td><td>live only (the simulator's skills unchanged, so the score above stands): the game now tells
+the agent what it could only guess (the height of the people in view, built walls, what is over its head, where a step or
+a jump goes up), and its home's level is read off its own land (nexel-agent #206, #207, #212, #214, #216, #217). Two
+30-minute trials with the same body: 20.4% and 2.7% of acts failed (33% the night before), the visitor's asks met 6 of 6
+both times, 13 and 7 gifts; one first strike and one person killed in the second. It built nothing in either: whether it
+can build again is not yet seen live</td><td></td></tr></table></section>
 <section class="panel paper" id="protocol"><h2>How it is measured</h2>
 <p>A scenario is one task in a fresh world of the game's simulator, the agent alone in it: a seed, a starting pack, a
 budget of decisions, and a test read from the game when it ends (the coal in the pack; every cell of the home laid; the
