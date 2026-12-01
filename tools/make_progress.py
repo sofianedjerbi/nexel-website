@@ -9,95 +9,111 @@ level; a behaviour's percentage is computed from its level and its scenarios, ne
 
 import html
 import json
+import math
 
 from make_brain import brain_section
 from make_site import ROOT, SITE, page
 
 DATA = ROOT / "research" / "data" / "progress.json"
+LIVE = ROOT / "research" / "data" / "live.json"   # (nexel-agent tools/live_bench.py: each trial's measures, by version)
 MISSING, PARTLY, BUILT, MEASURED = 0, 1, 2, 3
-LEVEL = {MISSING: "missing", PARTLY: "partly there", BUILT: "built, not yet measured", MEASURED: "measured in the simulator"}
+LEVEL = {MISSING: "missing", PARTLY: "partly there", BUILT: "built, not yet measured", MEASURED: "measured"}
 
-# (category, behaviour, level, scenarios measuring it, seen working in a live game, what is there or lacks)
+# (category, behaviour, level, scenarios measuring it, its live measures (research/data/live.json), what is there or lacks)
 CATALOGUE = [
     ("Gathering and making", "Gathers wood, stone, fibre and berries", MEASURED,
-     ["gather wood", "gather stone", "gather fiber", "gather berries"], True, "the gather skill; live since trial 4"),
+     ["gather wood", "gather stone", "gather fiber", "gather berries"], ["goals_gather"], "the gather skill; live since trial 4"),
     ("Gathering and making", "Crafts its tools, a workbench, a bed, a door", MEASURED,
-     ["craft workbench", "craft axe", "craft bed", "craft door"], True, "recipes read from the game, down to the land"),
+     ["craft workbench", "craft axe", "craft bed", "craft door"], ["goals_craft"], "recipes read from the game, down to the land"),
     ("Gathering and making", "Mines: a stairway into the stone, tunnels, the ore that shows", MEASURED,
-     ["mine coal"], False, "coal, copper and iron (#131); gold and titanium lie 30 to 60 layers down, not yet tried"),
-    ("Gathering and making", "Gets back out of its own mine", MEASURED, ["climb out of its mine"], False,
+     ["mine coal"], [], "coal, copper and iron (#131); gold and titanium lie 30 to 60 layers down, not yet tried"),
+    ("Gathering and making", "Gets back out of its own mine", MEASURED, ["climb out of its mine"], [],
      "the walk up its stairs, or steps cut up when its tunnel is cut"),
     ("Home and base", "Builds a home it designed: walls, door, floor, a roof of mixed materials", MEASURED,
-     ["build house from nothing"], True, "trials 13 and 14: houses judged 6/6 and 8/8; the trial of 2026-11-30 (main "
-     "91439f4): 0 of 6, 1041 placements refused (nexel-agent#197)"),
+     ["build house from nothing"], ["home"], "live: its home standing (the judge's 5 of 6 or more, read from the game's "
+     "save at its level): in each trial of 2026-12-01, in none of 2026-11-30's"),
     ("Home and base", "Lights its home with torches; the campfire outside by the door", MEASURED,
-     ["lit house from nothing"], False, "torch hung on the wall beside it (nexel-worlds#431)"),
-    ("Home and base", "Sleeps in its bed, so it wakes there after dying", MEASURED, ["sleep in its bed"], False, ""),
-    ("Home and base", "Keeps its things in its chest, takes them back to build", MEASURED, ["store in its chest"], False,
+     ["lit house from nothing"], [], "torch hung on the wall beside it (nexel-worlds#431)"),
+    ("Home and base", "Sleeps in its bed, so it wakes there after dying", MEASURED, ["sleep in its bed"], [], ""),
+    ("Home and base", "Keeps its things in its chest, takes them back to build", MEASURED, ["store in its chest"], [],
      "what it stored is forgotten when a live session restarts"),
-    ("Home and base", "Goes back to its home (at dusk, or when told)", BUILT, [], False,
+    ("Home and base", "Goes back to its home (at dusk, or when told)", BUILT, [], [],
      "the planner's goal \"home\"; when to go is its call"),
-    ("Home and base", "Grows its base: a garden, a yard, a second building beside", BUILT, [], True,
+    ("Home and base", "Grows its base: a garden, a yard, a second building beside", BUILT, [], [],
      "drawn and laid when the planner asks; never on its own"),
-    ("Home and base", "Repairs what was broken", PARTLY, [], False, "relays a missing piece while its build is open"),
-    ("Home and base", "Moves its base when the place is bad", MISSING, [], False, ""),
-    ("Home and base", "Marks its home: a sign, a mailbox", MISSING, [], False, ""),
-    ("Survival", "Goes back for its things after dying", MEASURED, ["take back its pile"], False, ""),
-    ("Survival", "Avoids danger it cannot win", PARTLY, [], True, "the learned body flees when hurt; no planning. "
+    ("Home and base", "Repairs what was broken", PARTLY, [], [], "relays a missing piece while its build is open"),
+    ("Home and base", "Moves its base when the place is bad", MISSING, [], [], ""),
+    ("Home and base", "Marks its home: a sign, a mailbox", MISSING, [], [], ""),
+    ("Survival", "Goes back for its things after dying", MEASURED, ["take back its pile"], [], ""),
+    ("Survival", "Avoids danger it cannot win", PARTLY, [], [], "the learned body flees when hurt; no planning. "
      "The shipped body (r73) does worse at avoid goals in the simulator: 47% to 23% (nexel-agent#199)"),
-    ("Survival", "Keeps food stocked, cooks meat", PARTLY, [], True,
+    ("Survival", "Keeps food stocked, cooks meat", PARTLY, [], [],
      "eats what it carries; cooking is built (a campfire with fuel, nexel-agent#196), never seen live"),
-    ("Gear and progression", "Smelts ore into ingots", MEASURED, ["smelt copper ingot"], False,
+    ("Gear and progression", "Smelts ore into ingots", MEASURED, ["smelt copper ingot"], [],
      "in a furnace it makes and sets down: the ore and coal or wood put in, the ingot taken out once made (#196)"),
     ("Gear and progression", "Climbs the gear ladder: copper, iron, titanium tools", MEASURED,
-     ["craft copper pickaxe", "craft iron sword"], False, "copper and iron, from an empty pack; titanium not yet"),
-    ("Gear and progression", "Makes and wears armour", MEASURED, ["craft copper helmet"], False,
+     ["craft copper pickaxe", "craft iron sword"], [], "copper and iron, from an empty pack; titanium not yet"),
+    ("Gear and progression", "Makes and wears armour", MEASURED, ["craft copper helmet"], [],
      "makes it from what it mined; wearing is the learned body's own act, the best piece first"),
-    ("Getting around", "Cuts steps up a cliff, out of a pit", BUILT, [], False, "climbs out of hollows (#117)"),
-    ("Getting around", "Bridges water and gaps", MISSING, [], False, ""),
-    ("Getting around", "Takes a boat across the water", MISSING, [], False, ""),
-    ("Getting around", "Lays paths between the places it goes", MISSING, [], False, ""),
-    ("Talking and playing with people", "Answers every message, at once, on topic", PARTLY, [], True,
-     "answers in about 2 s (heard to sent, median); 7 of 11 lines answered in 30 s, some off topic"),
-    ("Talking and playing with people", "Gives and asks; trades", BUILT, [], True,
-     "trial of 2026-11-30: gave 7, met 3 of the 5 asks it could"),
-    ("Talking and playing with people", "Reacts when hit: asks why, hits back, keeps away", PARTLY, [], False,
+    ("Getting around", "Cuts steps up a cliff, out of a pit", BUILT, [], [], "climbs out of hollows (#117)"),
+    ("Getting around", "Bridges water and gaps", MISSING, [], [], ""),
+    ("Getting around", "Takes a boat across the water", MISSING, [], [], ""),
+    ("Getting around", "Lays paths between the places it goes", MISSING, [], [], ""),
+    ("Talking and playing with people", "Answers every message, at once, on topic", MEASURED, [], ["answered"],
+     "a line said in earshot answered within 20 s (whether on topic is not judged)"),
+    ("Talking and playing with people", "Gives and asks; trades", MEASURED, [], ["asks_met", "goals_give", "goals_ask"],
+     "the visitor's asks met (of those it had the thing for), its own give and ask goals done: all three needed"),
+    ("Talking and playing with people", "Never strikes a person first", MEASURED, [], ["peace"],
+     "its minutes of play with no first strike on a person (a blow with none either way in the 15 s before)"),
+    ("Talking and playing with people", "Reacts when hit: asks why, hits back, keeps away", PARTLY, [], [],
      "hits back (since 2026-11-23) and can set an avoid goal; never asks why. Its one live fight (2026-11-30) was one "
      "it began, and it killed the visitor"),
-    ("Talking and playing with people", "Takes up what others propose, as a shared goal", PARTLY, [], False,
+    ("Talking and playing with people", "Takes up what others propose, as a shared goal", PARTLY, [], [],
      "goals set aside and taken up again (agenda); proposals not read as goals"),
-    ("Talking and playing with people", "Follows a friend, works beside them", PARTLY, [], False, "stays with a person"),
-    ("Talking and playing with people", "Is curious about people, shows off its builds", MISSING, [], False, ""),
-    ("Talking and playing with people", "Leaves messages: signs, mail", MISSING, [], False, ""),
-    ("Curiosity and animals", "Explores, looks far from high ground", MISSING, [], False, ""),
-    ("Curiosity and animals", "Notices new things and goes to look", MISSING, [], False, ""),
-    ("Curiosity and animals", "Tends its farm: waters, harvests, replants", PARTLY, [], False, "a garden laid and sown once"),
-    ("Curiosity and animals", "Pens, feeds, milks and names animals", MISSING, [], False, ""),
-    ("Curiosity and animals", "Hunts for meat and hide", PARTLY, [], True, "the learned body hits animals, not for a purpose"),
-    ("Fighting", "Fights with its best weapon, armoured", PARTLY, [], True, "fists or a spear; no armour"),
-    ("Fighting", "Defends a friend; prepares for a boss with others", MISSING, [], False, ""),
-    ("Purpose", "Sets its own goals and chains them", PARTLY, [], True,
-     "a goal each thought (96 in 30 min), aims kept, gather then craft chained live; its home stayed 0 of 6"),
-    ("Purpose", "Feels progress: the next tier, a bigger house", MISSING, [], False, ""),
+    ("Talking and playing with people", "Follows a friend, works beside them", PARTLY, [], [], "stays with a person"),
+    ("Talking and playing with people", "Is curious about people, shows off its builds", MISSING, [], [], ""),
+    ("Talking and playing with people", "Leaves messages: signs, mail", MISSING, [], [], ""),
+    ("Curiosity and animals", "Explores, looks far from high ground", MISSING, [], [], ""),
+    ("Curiosity and animals", "Notices new things and goes to look", MISSING, [], [], ""),
+    ("Curiosity and animals", "Tends its farm: waters, harvests, replants", PARTLY, [], [], "a garden laid and sown once"),
+    ("Curiosity and animals", "Pens, feeds, milks and names animals", MISSING, [], [], ""),
+    ("Curiosity and animals", "Hunts for meat and hide", PARTLY, [], [], "the learned body hits animals, not for a purpose"),
+    ("Fighting", "Fights with its best weapon, armoured", PARTLY, [], [], "fists or a spear; no armour"),
+    ("Fighting", "Defends a friend; prepares for a boss with others", MISSING, [], [], ""),
+    ("Purpose", "Sets its own goals and chains them", MEASURED, [], ["goals"],
+     "the goals its planner set that ended done, of all it set; aims kept, gather then craft chained"),
+    ("Purpose", "Feels progress: the next tier, a bigger house", MISSING, [], [], ""),
 ]
+RELIABILITY = ["acts", "replies_whole"]   # (how well it plays at all, not what a player does: shown beside the score, not in it)
 POINTS = {MISSING: 0, PARTLY: 15, BUILT: 30}
-SCORE = """Each behaviour is at one level, and its percentage is computed from it:
+SCORE = """Each behaviour is at one level, and its percentage is computed from it and from its measures:
 <table class="pt"><tr><th>level</th><th>percentage</th><th>what it means</th></tr>
 <tr><td>missing</td><td>0</td><td>no part of it is there</td></tr>
 <tr><td>partly there</td><td>15</td><td>some of it exists, no skill does the whole of it</td></tr>
 <tr><td>built</td><td>30</td><td>a skill does it, unit-tested, but it is not yet measured from start to end</td></tr>
-<tr><td>measured</td><td>30 + 50 &times; L</td><td>its scenarios run on held-out seeds; L is the lower end of the 95% Wilson
-interval of the success share, of its weakest scenario when it takes several (it needs all of them; the lowest of the
-lower ends is itself a 95% lower bound of the weakest true share, the one scenario that holds it being under its own
-end 5% of the time): 20 of 20 gives
-L = 0.84, not 1, so a perfect run on 20 seeds reads 72, and only more seeds raise it (50 of 50: L = 0.93)</td></tr>
-<tr><td>seen live</td><td>+ 20</td><td>on top of its level, once it has been seen working in a live game (a trial's logs).
-This one is a judgement, not a measure: one trial can earn it. It is shown apart so it can be discounted</td></tr></table>
-<p>The points (0, 15, 30, 50, 20) are a convention, chosen so that a skill measured with no doubt left and seen live
-reads 100 and one that does not exist reads 0; they are stated so that anyone can weigh them otherwise. A category is
-the mean of its behaviours; the whole is the mean of the categories, each counted once. 100 would be a
-behaviour measured with no doubt left and seen live. The percentages say how far the player is from doing what a player
-does, not how good each skill is: a skill's own number is its success share, shown beside it with its interval.</p>"""
+<tr><td>measured in the simulator and live</td><td>30 + 50 &times; S + 20 &times; L</td><td>S: its scenarios on held-out
+seeds; L: its measures in live trials. Each is the lower end of a 95% interval, of its weakest measure when it takes
+several (it needs all of them; the lowest of the lower ends is itself a 95% lower bound of the weakest true share)</td></tr>
+<tr><td>measured in the simulator only</td><td>30 + 50 &times; S</td><td>not yet measured in a live game, so it cannot
+pass 80</td></tr>
+<tr><td>measured live only</td><td>100 &times; L</td><td>what the simulator cannot stage (people, talk, a whole
+session): the live measure carries the whole, with no floor (a behaviour it seldom shows reads low)</td></tr></table>
+<p>A live measure counts what the agent did in 30-minute trials on a copy of a real world, with a scripted visitor who
+talks, asks for things and is struck or not: the game's own logs, read by nexel-agent's tools/live_bench.py, never typed
+in. Only trials with its planner on, of 25 minutes or more, count; the trials of one version (the agent's commit, its
+body, its planner) are pooled. The interval is Wilson's on the pooled counts, which takes the events of a trial as
+independent: with one or two trials a version's interval is narrower than its true uncertainty, and a version is
+compared with the one before on that footing. A measure a behaviour needs and the trials never showed (no ask goal
+set, so none done) counts as 0. A goal counts as set when the planner chose it, done when it ended done: one still open
+when the trial ends is not done. A home counts by trials: the share of trials whose home stands at 5 of the judge's 6
+checks or more (the agent's own "built"), judged on the game's save at its level, its walls the pieces laid there.</p>
+<p>How reliably it plays (its acts that did not fail, its planner's replies whole) is shown beside the score, not in it:
+it is not something a player does, but what lets it do the rest, and it shows there. Acts come in bursts (one bug
+refuses hundreds in a row): their interval is also bounded with each 5 minutes a cluster, the wider of the two.</p>
+<p>The points (0, 15, 30, 50, 20) are a convention, chosen so that a skill measured with no doubt left, in the
+simulator and live, reads 100 and one that does not exist reads 0; they are stated so that anyone can weigh them
+otherwise. 20 of 20 gives a lower end of 0.84, not 1: only more seeds and more trials raise it. A category is the mean
+of its behaviours; the whole is the mean of the categories, each counted once.</p>"""
 
 
 def results():
@@ -106,26 +122,62 @@ def results():
 
 GEN_28 = 18.0                 # the 2026-11-28 generation, as this page scored it then (its rows are in git: a314d4e)
 GEN_29M = 27.0                # the 2026-11-29 morning generation, as this page scored it then (nexel-agent 53c1e4d)
+GEN_29A = 32.3                # the 2026-11-29 afternoon generation, as this page scored it then (nexel-agent 220e93e)
 GEN_30M = 31.9                # the 2026-11-30 morning generation, as this page scored it then (nexel-agent 307b104; rows: 4ad47d4)
 BLUE = "#3f6fa6"
-# The previous generation, scored by the same rules: the agent of 2026-11-29 afternoon (nexel-agent 220e93e, the gear
-# ladder), its own run of the held-out seeds 2000 to 2019 (research/data/progress_before.json); its levels are now's.
-BEFORE = {"date": "2026-11-29, afternoon", "label": "the gear ladder", "levels": {}}
+HOME_STANDS = 5               # of the judge's 6 checks: a home built, as the agent itself counts one (rl/building.py)
+Z = 1.96                      # (a 95% interval)
+LIVE_NAME = {"acts": "acts that did not fail", "replies_whole": "planner replies whole", "asks_met": "the visitor's asks met",
+             "answered": "lines answered within 20 s", "peace": "minutes of play, less one a first strike", "goals": "goals done",
+             "goals_gather": "gather goals done", "goals_craft": "craft goals done", "goals_give": "give goals done",
+             "goals_ask": "ask goals done", "home": "trials with its home standing"}
+MIN_TRIAL = 25                # minutes: a trial shorter, or with no planner, is not one of the version's
 
 
-def before_results():
-    """This morning's run, as progress.json's results."""
-    return json.loads((ROOT / "research" / "data" / "progress_before.json").read_text())
+def wilson(k, n):
+    """Wilson's 95% interval of a share k of n."""
+    p, d = k / n, 1 + Z * Z / n
+    c, h = p + Z * Z / (2 * n), Z * math.sqrt(p * (1 - p) / n + Z * Z / (4 * n * n))
+    return (c - h) / d, (c + h) / d
 
 
-def scores(r, levels=None, point=False):
-    """{category: its progress}, the whole (each category once), and [(cat, name, level, measures, live, note, %)]."""
-    levels = levels or {}
+def live_data():
+    return json.loads(LIVE.read_text())
+
+
+def version(data, v):
+    return next(x for x in data["versions"] if x["version"] == v)
+
+
+def trials_of(ver):
+    return [t for t in ver["trials"] if t.get("words") and t.get("minutes", 0) >= MIN_TRIAL]
+
+
+def pooled(ver, name):
+    """One live measure over a version's trials: (name, k, n, lo, hi, trials), or None where none measured it."""
+    ts = [t["measures"][name] for t in trials_of(ver) if name in t["measures"]]
+    cells = ([[int(k >= HOME_STANDS), 1] for k, _ in ts] if name == "home" else
+             [[sum(c[0] for c in t[i:i + 5]), sum(c[1] for c in t[i:i + 5])] for t in ts for i in range(0, len(t), 5)]
+             if name == "acts" else ts)
+    k, n = sum(c[0] for c in cells), sum(c[1] for c in cells)
+    if not n:
+        return None
+    lo, hi = wilson(k, n)
+    if name == "acts" and len(cells) > 1:                # (each 5 minutes a cluster: the ratio's robust standard error)
+        p, m = k / n, len(cells)
+        se = math.sqrt(m / (m - 1) * sum((a - p * b) ** 2 for a, b in cells)) / n
+        lo, hi = min(lo, p - Z * se), max(hi, p + Z * se)
+    return name, k, n, max(0.0, lo), min(1.0, hi), len(ts)
+
+
+def scores(r, ver=None, point=False):
+    """{category: its progress}, the whole (each category once), and [(cat, name, level, measures, live, note, %)];
+    ver: the live version whose trials count (None: no live measure)."""
     rows = []
-    for cat, name, lvl, names, live, note in CATALOGUE:
-        lvl, names = levels.get(name, (lvl, names))
+    for cat, name, lvl, names, lives, note in CATALOGUE:
         ms = measured(r, names)
-        rows.append((cat, name, lvl, ms, live, note, score(lvl, ms, live, point)))
+        ls = [pooled(ver, n) or (n, 0, 0, 0.0, 0.0, 0) for n in lives] if ver else []   # (needed and never shown: 0)
+        rows.append((cat, name, lvl, ms, ls, note, score(lvl, ms, ls, point)))
     cats = list(dict.fromkeys(c for c, *_ in CATALOGUE))
     by_cat = {c: sum(s[-1] for s in rows if s[0] == c) / sum(s[0] == c for s in rows) for c in cats}
     return by_cat, sum(by_cat.values()) / len(by_cat), rows
@@ -143,12 +195,22 @@ def measured(r, names):
     return out
 
 
-def score(level, rows, live, point=False):
-    """point: the observed share k/n in place of its lower bound (the same score, read at what was seen)."""
-    at = (lambda r: r[1] / r[2]) if point else (lambda r: r[3])
-    base = 30 + 50 * min(at(r) for r in rows) if level == MEASURED and rows else POINTS.get(level, 30)   # (all its
-    #   scenarios are needed: the weakest one's lower bound, not their mean - a mean of lower bounds bounds nothing)
-    return min(100.0, base + (20 if live else 0))
+def score(level, rows, lives, point=False):
+    """point: the observed share k/n in place of its lower bound (the same score, read at what was seen). All of a
+    behaviour's measures are needed: the weakest one's lower bound, not their mean (a mean of lower bounds bounds
+    nothing)."""
+    if level != MEASURED:
+        return POINTS[level]
+    at = (lambda x: x[1] / x[2] if x[2] else 0.0) if point else (lambda x: x[3])
+    sim = min(map(at, rows)) if rows else None
+    live = min(map(at, lives)) if lives else None
+    if sim is None and live is None:
+        return POINTS[BUILT]                             # (being measured: counted as built till then)
+    if live is None:
+        return 30 + 50 * sim
+    if sim is None:
+        return 100 * live
+    return 30 + 50 * sim + 20 * live
 
 
 INK, INK2, PAPER, SHADE, GREEN, GREEN_DK = "#5b3f36", "#8a6a55", "#f3dfba", "#d9bd95", "#6aa66f", "#3f7a4f"
@@ -208,10 +270,13 @@ def bar(p):
 
 
 def progress():
-    r = results()
-    seen = scores(r, point=True)[1]                       # (the same, at the shares seen rather than their lower bounds)
-    by_cat, overall, scored = scores(r)                   # (each category counts once: a list cut finer in one does not weigh more)
-    was_cat, was, _ = scores(before_results(), BEFORE["levels"])
+    r, data = results(), live_data()
+    i = next(j for j, v in enumerate(data["versions"]) if v["version"] == data["current"])
+    cur, bef = data["versions"][i], data["versions"][max(0, i - 1)]          # (before: the version just before it)
+    seen = scores(r, cur, point=True)[1]                  # (the same, at the shares seen rather than their lower bounds)
+    by_cat, overall, scored = scores(r, cur)              # (each category counts once: a list cut finer in one does not weigh more)
+    was_cat, was, _ = scores(r, bef)                      # (the same simulator run: only the live trials differ)
+    sim_only = scores(r)[1]
     cats = list(by_cat)
     flat = sum(s[-1] for s in scored) / len(scored)
     counts = {LEVEL[k]: sum(s[2] == k for s in scored) for k in LEVEL}
@@ -225,28 +290,44 @@ def progress():
     for c in cats:
         trs = ""
         for _, name, lvl, ms, live, note, p in [s for s in scored if s[0] == c]:
-            ev = "<br>".join(f'{html.escape(n)}: <b>{k} of {o}</b> <span class="ci">[{lo:.2f}, {hi:.2f}]</span>'
-                             + (f' · {med:.0f} decisions' if med else "") for n, k, o, lo, hi, med in ms) or (
+            ev = "<br>".join([f'{html.escape(n)}: <b>{k} of {o}</b> <span class="ci">[{lo:.2f}, {hi:.2f}]</span>'
+                              + (f' · {med:.0f} decisions' if med else "") for n, k, o, lo, hi, med in ms]
+                             + [(f'live, {LIVE_NAME[n]}: <b>{k} of {o}</b> <span class="ci">[{lo:.2f}, {hi:.2f}]</span> · '
+                                 f'{t} trial{"s" if t > 1 else ""}') if o else f'live, {LIVE_NAME[n]}: <b>never shown</b> (counts 0)'
+                                for n, k, o, lo, hi, t in live]) or (
                 "<small>being measured: counted as built till then</small>" if lvl == MEASURED else "—")
             trs += (f'<tr><td>{html.escape(name)}{f"<br><small>{html.escape(note)}</small>" if note else ""}</td>'
-                    f'<td><span class="tag l{lvl}">{LEVEL[lvl]}</span>{"<span class=tag-live>seen live</span>" if live else ""}</td><td>{ev}</td><td>{bar(p)}</td></tr>')
+                    f'<td><span class="tag l{lvl}">{LEVEL[lvl]}</span>{"<span class=tag-live>measured live</span>" if live else ""}</td><td>{ev}</td><td>{bar(p)}</td></tr>')
         sections += (f'<section class="panel paper" id="{c.lower().replace(" ", "-")}"><h2>{html.escape(c)}</h2>'
                      f'<table class="pt"><tr><th>behaviour</th><th>level</th><th>measured</th><th>progress</th></tr>{trs}</table></section>')
     seeds = r["seeds"]
+    gens = "".join(f'<tr><td>{html.escape(v["date"])}</td><td>{html.escape(v["label"])} (agent <code>{html.escape(v["version"])}</code>, '
+                   f'{len(trials_of(v))} trial{"s" if len(trials_of(v)) > 1 else ""})</td><td>{bar(scores(r, v)[1])}</td></tr>'
+                   for v in data["versions"])
+    names = RELIABILITY + list(dict.fromkeys(n for *_, lives, _ in CATALOGUE for n in lives))
+    trials = "".join(f'<tr><td>{html.escape(LIVE_NAME[n])}</td>' + "".join(
+        (f'<td><b>{x[1]} of {x[2]}</b> <span class="ci">[{x[3]:.2f}, {x[4]:.2f}]</span></td>' if (x := pooled(v, n)) else "<td>—</td>")
+        for v in data["versions"]) + "</tr>" for n in names)
+    live_table = (f'<section class="panel paper" id="live"><h2>Live trials</h2><p>Each version\'s trials pooled: what it did, '
+                  f'k of n, and the 95% interval. The planner is {html.escape(cur["planner"])}, the body {html.escape(cur["body"])}.</p>'
+                  '<table class="pt"><tr><th>measure</th>' + "".join(
+                      f'<th>{html.escape(v["date"])}<br><code>{html.escape(v["version"])}</code> · {len(trials_of(v))}</th>'
+                      for v in data["versions"]) + f"</tr>{trials}</table></section>")
     body = f"""<main class="wrap research">
 <nav class="subtab"><a href="index.html">Notes</a><a class="on" href="progress.html">Progress</a></nav>
 <section class="panel lead"><div class="eyebrow">Progress · measured {html.escape(r.get("date", ""))}</div>
 <h1>What the AI player can do</h1>
 <div class="phero">
 <div class="phero-side">{ring(overall, 190, 22, prev=was)}
-<p class="big">of what a player can do, as the simulator measures it</p>
+<p class="big">of what a player can do, measured in the simulator and in live games</p>
 <p class="small">the mean of {len(cats)} categories, each counting once ({flat:.0f}% if each of the {len(scored)} behaviours
 counted once instead); {seen:.0f}% read at the success shares seen, not at the lower end of their
-intervals. It measures what it can do, mostly its skills, not how human it is: a scripted bot crafting 300 times an
-hour would score as well. A measure of that is being built: a classifier telling its play from people's (nexel-agent #179).</p>
-<p class="legend"><span class="key now"></span> now, {html.escape(r.get("date", ""))} · <span class="key was"></span> the generation
-before, {BEFORE["date"]}, {BEFORE["label"]}: {was:.0f}%</p>
-<ul class="chips">{lead}<li class="chip live"><b>{live_n}</b> seen live</li></ul></div>
+intervals; {sim_only:.0f}% from the simulator alone. Live, it is the version {html.escape(cur["version"])}
+({html.escape(cur["date"])}), {len(trials_of(cur))} trial{"s" if len(trials_of(cur)) > 1 else ""} of 30 minutes. It measures what it can do,
+not how human it is: a scripted bot crafting 300 times an hour would score as well. A measure of that is being built: a classifier telling its play from people's (nexel-agent #179).</p>
+<p class="legend"><span class="key now"></span> now, {html.escape(cur["date"])} · <span class="key was"></span> before,
+{html.escape(bef["date"])}, {html.escape(bef["label"])}: {was:.0f}%</p>
+<ul class="chips">{lead}<li class="chip live"><b>{live_n}</b> measured live</li></ul></div>
 <figure class="phero-radar">{radar(by_cat, prev=was_cat)}<figcaption>Each axis one category, 0 at the centre to 100 at the edge.</figcaption></figure>
 </div>
 <p>Every number on this page comes from a run anyone can repeat: the agent's own scenarios in the game's simulator, on
@@ -254,31 +335,27 @@ before, {BEFORE["date"]}, {BEFORE["label"]}: {was:.0f}%</p>
 <code>{html.escape(r.get("agent", "?"))}</code> and game <code>{html.escape(r.get("game", "?"))}</code>.</p></section>
 {brain_section()}
 <section class="panel paper"><h2>By category</h2><p class="legend"><span class="key now"></span> now ·
-<span class="key was"></span> the generation before ({BEFORE["date"]})</p><div class="cards">{summary}</div></section>
+<span class="key was"></span> before ({html.escape(bef["date"])})</p><div class="cards">{summary}</div></section>
 {sections}
+{live_table}
 <section class="panel paper" id="method"><h2>What each percentage means</h2>{SCORE}
-<h3>Generations</h3><table class="pt"><tr><th>when</th><th>what it was</th><th>progress</th></tr>
+<h3>Generations</h3>
+<p>Up to 2026-11-30 morning, as this page scored them then (a flat 20 for a behaviour seen live once). Since, by the
+rules above, each with the same simulator run ({html.escape(r.get("date", ""))}: the skills it measures did not change)
+and its own live trials. The generations before 2026-11-30 afternoon (the gear ladder of 2026-11-29, the morning of
+2026-11-30, r73 as shipped) are being benchmarked live the same way, on today's game; each version is to have two or
+three trials, and this page fills in as they end.</p>
+<table class="pt"><tr><th>when</th><th>what it was</th><th>progress</th></tr>
 <tr><td>2026-11-28</td><td>gathering, crafting and the house built from nothing measured; no mine, no torch, no bed,
 chest or pile of its own</td><td>{bar(GEN_28)}</td></tr>
 <tr><td>2026-11-29, morning</td><td>the home's wave, no gear past stone: a home it designed, lit, slept in, stored in; coal
 mined; its pile taken back</td><td>{bar(GEN_29M)}</td></tr>
-<tr><td>{BEFORE["date"]}</td><td>{BEFORE["label"]}: copper and iron mined, smelted, made into tools, a sword and armour, on
-fresh seeds (scored by the same rules, on its own run)</td><td>{bar(was)}</td></tr>
-<tr><td>2026-11-30, morning</td><td>no hand-written decision rule left of the ten audited (where to live and
-mine, when to sleep, store, fetch, fight on: the planner's or the body's); the body trained on the choices and goals it
-plays with. Gear dipped with the game's update, its tools now wearing out (iron sword 17 to 14 of 20 with the agent
-unchanged: nexel-agent #185)</td><td>{bar(GEN_30M)}</td></tr>
-<tr><td>{html.escape(r.get("date", ""))}, evening</td><td>now, on the same seeds ({seeds[0]} to {seeds[-1]}): the body r73
-shipped (in the simulator's gate, first strikes on neighbours 0.196 to 0.019 a near-minute, asks for help done 45% to 81%:
-no row here measures either); smelting in the game's furnace. The skills measured here are as they were, but the copper
-pickaxe, 12 to 9 of 20 (to be traced). Live, a 30-minute trial failed 33% of its acts, against 65% that morning and 22 to
-26% a week before: a repair, not yet a gain</td><td>{bar(overall)}</td></tr>
-<tr><td>2026-12-01, night</td><td>live only (the simulator's skills unchanged, so the score above stands): the game now tells
-the agent what it could only guess (the height of the people in view, built walls, what is over its head, where a step or
-a jump goes up), and its home's level is read off its own land (nexel-agent #206, #207, #212, #214, #216, #217). Two
-30-minute trials with the same body: 20.4% and 2.7% of acts failed (33% the night before), the visitor's asks met 6 of 6
-both times, 13 and 7 gifts; one first strike and one person killed in the second. It built nothing in either: whether it
-can build again is not yet seen live</td><td></td></tr></table></section>
+<tr><td>2026-11-29, afternoon</td><td>the gear ladder: copper and iron mined, smelted, made into tools, a sword and armour</td>
+<td>{bar(GEN_29A)}</td></tr>
+<tr><td>2026-11-30, morning</td><td>no hand-written decision rule left of the ten audited; the body trained on the choices
+and goals it plays with</td><td>{bar(GEN_30M)}</td></tr>
+<tr><td>by today's rules, no live trial</td><td>the simulator alone</td><td>{bar(sim_only)}</td></tr>
+{gens}</table></section>
 <section class="panel paper" id="protocol"><h2>How it is measured</h2>
 <p>A scenario is one task in a fresh world of the game's simulator, the agent alone in it: a seed, a starting pack, a
 budget of decisions, and a test read from the game when it ends (the coal in the pack; every cell of the home laid; the
@@ -286,8 +363,9 @@ torch on a wall and the campfire outside; the game's spawn on its bed). It succe
 The success share is given with its Wilson 95% interval, and the median decisions of the runs that succeeded.</p>
 <p>The seeds are held out: tests and fixes use others, so a number here is not one the code was tuned on. The
 interval is wide on 20 seeds (20 of 20 is [0.84, 1.00]); that is why the progress uses its lower end.</p>
-<p>What is not measured here: how the learned body plays on its own (the research notes' boards), and anything only a
-live game shows (talk, other players). A behaviour counts as seen live only from a trial's logs.</p>
+<p>Live, a trial is <code>tools/rl_live_scorecard.py --minutes 30</code> on a copy of a real world, then
+<code>tools/live_bench.py</code> on its logs; the counts are in
+<a href="https://github.com/sofianedjerbi/nexel-website/blob/main/research/data/live.json">research/data/live.json</a>.</p>
 <p>To repeat it: <code>PYTHONPATH=src nice -n 10 .venv/bin/python tools/scenarios.py --seeds {len(seeds)}</code> in
 <a href="https://github.com/sofianedjerbi/nexel-agent/blob/main/tools/scenarios.py">nexel-agent</a>; the list of
 behaviours is <a href="https://github.com/sofianedjerbi/nexel-agent/issues/135">nexel-agent#135</a>, and
