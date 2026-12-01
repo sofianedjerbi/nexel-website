@@ -61,8 +61,9 @@ CATALOGUE = [
     ("Getting around", "Lays paths between the places it goes", MISSING, [], [], ""),
     ("Talking and playing with people", "Answers every message, at once, on topic", MEASURED, [], ["answered"],
      "a line said in earshot answered within 20 s (whether on topic is not judged)"),
-    ("Talking and playing with people", "Gives and asks; trades", MEASURED, [], ["asks_met", "goals_give", "goals_ask"],
-     "the visitor's asks met (of those it had the thing for), its own give and ask goals done: all three needed"),
+    ("Talking and playing with people", "Gives and asks; trades", MEASURED, [], ["asks_met", "goals_give"],
+     "the visitor's asks met (of those it had the thing for), its own give goals done: both needed. Its own asks are not "
+     "scored: the scripted visitor refuses once and never gives"),
     ("Talking and playing with people", "Never strikes a person first", MEASURED, [], ["peace"],
      "its minutes of play with no first strike on a person (a blow with none either way in the 15 s before)"),
     ("Talking and playing with people", "Reacts when hit: asks why, hits back, keeps away", PARTLY, [], [],
@@ -128,7 +129,7 @@ BLUE = "#3f6fa6"
 HOME_STANDS = 5               # of the judge's 6 checks: a home built, as the agent itself counts one (rl/building.py)
 Z = 1.96                      # (a 95% interval)
 LIVE_NAME = {"acts": "acts that did not fail", "replies_whole": "planner replies whole", "asks_met": "the visitor's asks met",
-             "answered": "lines answered within 20 s", "peace": "minutes of play, less one a first strike", "goals": "goals done",
+             "answered": "lines answered within 20 s", "peace": "minutes of play, less one a first strike", "goals": "goals done (asks aside)",
              "goals_gather": "gather goals done", "goals_craft": "craft goals done", "goals_give": "give goals done",
              "goals_ask": "ask goals done", "home": "trials with its home standing"}
 MIN_TRIAL = 25                # minutes: a trial shorter, or with no planner, is not one of the version's
@@ -149,13 +150,20 @@ def version(data, v):
     return next(x for x in data["versions"] if x["version"] == v)
 
 
+def unscored(m):
+    """Its goals, less the asks: the trial's visitor is scripted, refuses once and never gives, so an ask goal cannot
+    end done there whatever the agent does."""
+    a = m.get("goals_ask", [0, 0])
+    return [m["goals"][0] - a[0], m["goals"][1] - a[1]]
+
+
 def trials_of(ver):
     return [t for t in ver["trials"] if t.get("words") and t.get("minutes", 0) >= MIN_TRIAL]
 
 
 def pooled(ver, name):
     """One live measure over a version's trials: (name, k, n, lo, hi, trials), or None where none measured it."""
-    ts = [t["measures"][name] for t in trials_of(ver) if name in t["measures"]]
+    ts = [unscored(t["measures"]) if name == "goals" else t["measures"][name] for t in trials_of(ver) if name in t["measures"]]
     cells = ([[int(k >= HOME_STANDS), 1] for k, _ in ts] if name == "home" else
              [[sum(c[0] for c in t[i:i + 5]), sum(c[1] for c in t[i:i + 5])] for t in ts for i in range(0, len(t), 5)]
              if name == "acts" else ts)
@@ -326,7 +334,9 @@ intervals; {sim_only:.0f}% from the simulator alone. Live, it is the version {ht
 ({html.escape(cur["date"])}), {len(trials_of(cur))} trial{"s" if len(trials_of(cur)) > 1 else ""} of 30 minutes. It measures what it can do,
 not how human it is: a scripted bot crafting 300 times an hour would score as well. A measure of that is being built: a classifier telling its play from people's (nexel-agent #179).</p>
 <p class="legend"><span class="key now"></span> now, {html.escape(cur["date"])} · <span class="key was"></span> before,
-{html.escape(bef["date"])}, {html.escape(bef["label"])}: {was:.0f}%</p>
+{html.escape(bef["date"])}, {html.escape(bef["label"])}: {was:.0f}%. With one or two trials a version, a gap of a few
+points is within what the same version does from one trial to the next (the release built a 6/6 home in one, chose none
+in the other).</p>
 <ul class="chips">{lead}<li class="chip live"><b>{live_n}</b> measured live</li></ul></div>
 <figure class="phero-radar">{radar(by_cat, prev=was_cat)}<figcaption>Each axis one category, 0 at the centre to 100 at the edge.</figcaption></figure>
 </div>
