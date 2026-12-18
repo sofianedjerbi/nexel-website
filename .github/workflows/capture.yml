@@ -28,7 +28,7 @@ jobs:
           repository: sofianedjerbi/nexel-worlds
           ref: ${{ inputs.ref }}
           path: game
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.14"
       - name: The game's environment
