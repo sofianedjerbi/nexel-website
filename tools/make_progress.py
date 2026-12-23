@@ -41,37 +41,42 @@ CATALOGUE = [
      "the planner's goal \"home\"; when to go is its call"),
     ("Home and base", "Grows its base: a garden, a yard, a second building beside", BUILT, [], [],
      "drawn and laid when the planner asks; never on its own"),
-    ("Home and base", "Repairs what was broken", PARTLY, [], [], "relays a missing piece while its build is open"),
+    ("Home and base", "Repairs what was broken", PARTLY, [], [],
+     "relays a missing piece while its build is open; redraws a build the game will not let be whole (#293, #382)"),
     ("Home and base", "Moves its base when the place is bad", MISSING, [], [], ""),
     ("Home and base", "Marks its home: a sign, a mailbox", MISSING, [], [], ""),
     ("Survival", "Goes back for its things after dying", MEASURED, ["take back its pile"], [], ""),
     ("Survival", "Avoids danger it cannot win", PARTLY, [], [], "the learned body flees when hurt; no planning. "
      "The shipped body (r73) does worse at avoid goals in the simulator: 47% to 23% (nexel-agent#199)"),
     ("Survival", "Keeps food stocked, cooks meat", PARTLY, [], [],
-     "eats what it carries; cooking is built (a campfire with fuel, nexel-agent#196), never seen live"),
+     "eats what it carries; cooks meat and bakes bread in a campfire, made or there already (nexel-agent#196, tested: #390); "
+     "nothing keeps food stocked, never seen live"),
     ("Gear and progression", "Smelts ore into ingots", MEASURED, ["smelt copper ingot"], [],
      "in a furnace it makes and sets down: the ore and coal or wood put in, the ingot taken out once made (#196)"),
     ("Gear and progression", "Climbs the gear ladder: copper, iron, titanium tools", MEASURED,
      ["craft copper pickaxe", "craft iron sword"], [], "copper and iron, from an empty pack; titanium not yet"),
     ("Gear and progression", "Makes and wears armour", MEASURED, ["craft copper helmet"], [],
      "makes it from what it mined; wearing is the learned body's own act, the best piece first"),
-    ("Getting around", "Cuts steps up a cliff, out of a pit", BUILT, [], [], "climbs out of hollows (#117)"),
+    ("Getting around", "Cuts steps up a cliff, out of a pit", BUILT, [], [],
+     "climbs out of hollows (#117), by what the game refuses there (#247, #253, #333, #334, #345); no scenario but its mine's"),
     ("Getting around", "Bridges water and gaps", MISSING, [], [], ""),
     ("Getting around", "Takes a boat across the water", MISSING, [], [], ""),
     ("Getting around", "Lays paths between the places it goes", MISSING, [], [], ""),
     ("Talking and playing with people", "Answers every message, at once, on topic", MEASURED, [], ["answered"],
      "a line said in earshot answered within 20 s (whether on topic is not judged)"),
-    ("Talking and playing with people", "Gives and asks; trades", MEASURED, [], ["asks_met", "goals_give"],
-     "the visitor's asks met (of those it had the thing for), its own give goals done: both needed. Its own asks are not "
+    ("Talking and playing with people", "Gives and asks; trades", MEASURED, ["ask 6 tiles", "ask 16 tiles"],
+     ["asks_met", "goals_give"], "in the simulator, a still person asked until it gives (nexel-agent#259); live, the visitor's asks met (of those it had the thing for), its own give goals done: both needed. Its own asks are not "
      "scored: the scripted visitor refuses once and never gives"),
     ("Talking and playing with people", "Never strikes a person first", MEASURED, [], ["peace"],
      "its minutes of play with no first strike on a person (a blow with none either way in the 15 s before)"),
     ("Talking and playing with people", "Reacts when hit: asks why, hits back, keeps away", PARTLY, [], [],
-     "hits back (since 2026-11-23) and can set an avoid goal; never asks why. Its one live fight (2026-11-30) was one "
-     "it began, and it killed the visitor"),
+     "hits back (since 2026-11-23) and can set an avoid goal; told who struck first (#308); the body r77 trained with a "
+     "first strike and a death priced (#364); never asks why. Its one live fight (2026-11-30) was one it began, and it "
+     "killed the visitor"),
     ("Talking and playing with people", "Takes up what others propose, as a shared goal", PARTLY, [], [],
      "goals set aside and taken up again (agenda); proposals not read as goals"),
-    ("Talking and playing with people", "Follows a friend, works beside them", PARTLY, [], [], "stays with a person"),
+    ("Talking and playing with people", "Follows a friend, works beside them", PARTLY, [], [],
+     "stays with a person: a still one in the simulator (stay 6 tiles, #259); following one who moves, working beside, not yet"),
     ("Talking and playing with people", "Is curious about people, shows off its builds", MISSING, [], [], ""),
     ("Talking and playing with people", "Leaves messages: signs, mail", MISSING, [], [], ""),
     ("Curiosity and animals", "Explores, looks far from high ground", MISSING, [], [], ""),
@@ -79,7 +84,8 @@ CATALOGUE = [
     ("Curiosity and animals", "Tends its farm: waters, harvests, replants", PARTLY, [], [], "a garden laid and sown once"),
     ("Curiosity and animals", "Pens, feeds, milks and names animals", MISSING, [], [], ""),
     ("Curiosity and animals", "Hunts for meat and hide", PARTLY, [], [], "the learned body hits animals, not for a purpose"),
-    ("Fighting", "Fights with its best weapon, armoured", PARTLY, [], [], "fists or a spear; no armour"),
+    ("Fighting", "Fights with its best weapon, armoured", PARTLY, [], [],
+     "strikes with the best weapon it carries, wears the armour it made; no test of the weapon's choice, no scenario of a fight"),
     ("Fighting", "Defends a friend; prepares for a boss with others", MISSING, [], [], ""),
     ("Purpose", "Sets its own goals and chains them", MEASURED, [], ["goals"],
      "the goals its planner set that ended done, of all it set; aims kept, gather then craft chained"),
@@ -178,14 +184,14 @@ def pooled(ver, name):
     return name, k, n, max(0.0, lo), min(1.0, hi), len(ts)
 
 
-def scores(r, ver=None, point=False):
+def scores(r, ver=None, at="lo"):
     """{category: its progress}, the whole (each category once), and [(cat, name, level, measures, live, note, %)];
     ver: the live version whose trials count (None: no live measure)."""
     rows = []
     for cat, name, lvl, names, lives, note in CATALOGUE:
         ms = measured(r, names)
         ls = [pooled(ver, n) or (n, 0, 0, 0.0, 0.0, 0) for n in lives] if ver else []   # (needed and never shown: 0)
-        rows.append((cat, name, lvl, ms, ls, note, score(lvl, ms, ls, point)))
+        rows.append((cat, name, lvl, ms, ls, note, score(lvl, ms, ls, at)))
     cats = list(dict.fromkeys(c for c, *_ in CATALOGUE))
     by_cat = {c: sum(s[-1] for s in rows if s[0] == c) / sum(s[0] == c for s in rows) for c in cats}
     return by_cat, sum(by_cat.values()) / len(by_cat), rows
@@ -203,13 +209,14 @@ def measured(r, names):
     return out
 
 
-def score(level, rows, lives, point=False):
-    """point: the observed share k/n in place of its lower bound (the same score, read at what was seen). All of a
+def score(level, rows, lives, at="lo"):
+    """at: each measure read at the lower end of its interval ("lo", the score), at the share seen ("point") or at its
+    upper end ("hi": with "lo", the range the score can take within its measures' noise). All of a
     behaviour's measures are needed: the weakest one's lower bound, not their mean (a mean of lower bounds bounds
     nothing)."""
     if level != MEASURED:
         return POINTS[level]
-    at = (lambda x: x[1] / x[2] if x[2] else 0.0) if point else (lambda x: x[3])
+    at = {"lo": lambda x: x[3], "point": lambda x: x[1] / x[2] if x[2] else 0.0, "hi": lambda x: x[4]}[at]
     sim = min(map(at, rows)) if rows else None
     live = min(map(at, lives)) if lives else None
     if sim is None and live is None:
@@ -219,6 +226,23 @@ def score(level, rows, lives, point=False):
     if sim is None:
         return 100 * live
     return 30 + 50 * sim + 20 * live
+
+
+def verdict(lo, hi, was_lo, was_hi):
+    """Now against before, said as the ranges allow: a gap the noise covers is no step either way."""
+    if lo > was_hi:
+        return "Ahead of the version before, beyond the noise."
+    if hi < was_lo:
+        return "Behind the version before, beyond the noise."
+    return "The same as the version before, within noise: the ranges overlap."
+
+
+def built(cur, bef):
+    """Which builds the two were measured on (the game's commit), said once when it is the same."""
+    g, h = cur.get("game"), bef.get("game")
+    if g and g == h:
+        return f"; both on the same game build, <code>{html.escape(g)}</code>"
+    return "".join(f'; {w} on game <code>{html.escape(v["game"])}</code>' for w, v in (("now", cur), ("before", bef)) if v.get("game"))
 
 
 INK, INK2, PAPER, SHADE, GREEN, GREEN_DK = "#5b3f36", "#8a6a55", "#f3dfba", "#d9bd95", "#6aa66f", "#3f7a4f"
@@ -281,7 +305,7 @@ def progress():
     r, data = results(), live_data()
     i = next(j for j, v in enumerate(data["versions"]) if v["version"] == data["current"])
     cur, bef = data["versions"][i], data["versions"][max(0, i - 1)]          # (before: the version just before it)
-    seen = scores(r, cur, point=True)[1]                  # (the same, at the shares seen rather than their lower bounds)
+    seen, top, was_top = scores(r, cur, "point")[1], scores(r, cur, "hi")[1], scores(r, bef, "hi")[1]                  # (the same, at the shares seen rather than their lower bounds)
     by_cat, overall, scored = scores(r, cur)              # (each category counts once: a list cut finer in one does not weigh more)
     was_cat, was, _ = scores(r, bef)                      # (the same simulator run: only the live trials differ)
     sim_only = scores(r)[1]
@@ -319,7 +343,8 @@ def progress():
     live_table = (f'<section class="panel paper" id="live"><h2>Live trials</h2><p>Each version\'s trials pooled: what it did, '
                   f'k of n, and the 95% interval. The planner is {html.escape(cur["planner"])}, the body {html.escape(cur["body"])}.</p>'
                   '<table class="pt"><tr><th>measure</th>' + "".join(
-                      f'<th>{html.escape(v["date"])}<br><code>{html.escape(v["version"])}</code> · {len(trials_of(v))}</th>'
+                      f'<th>{html.escape(v["date"])}<br><code>{html.escape(v["version"])}</code> · {len(trials_of(v))}'
+                      + (f'<br><small>game <code>{html.escape(v["game"])}</code></small>' if v.get("game") else "") + '</th>'
                       for v in data["versions"]) + f"</tr>{trials}</table></section>")
     body = f"""<main class="wrap research">
 <nav class="subtab"><a href="index.html">Notes</a><a class="on" href="progress.html">Progress</a></nav>
@@ -333,10 +358,10 @@ counted once instead); {seen:.0f}% read at the success shares seen, not at the l
 intervals; {sim_only:.0f}% from the simulator alone. Live, it is the version {html.escape(cur["version"])}
 ({html.escape(cur["date"])}), {len(trials_of(cur))} trial{"s" if len(trials_of(cur)) > 1 else ""} of 30 minutes. It measures what it can do,
 not how human it is: a scripted bot crafting 300 times an hour would score as well. A measure of that is being built: a classifier telling its play from people's (nexel-agent #179).</p>
-<p class="legend"><span class="key now"></span> now, {html.escape(cur["date"])} · <span class="key was"></span> before,
-{html.escape(bef["date"])}, {html.escape(bef["label"])}: {was:.0f}%. With one or two trials a version, a gap of a few
-points is within what the same version does from one trial to the next (the release built a 6/6 home in one, chose none
-in the other).</p>
+<p class="legend"><span class="key now"></span> now, {html.escape(cur["date"])}: {overall:.0f}% to {top:.0f}% ·
+<span class="key was"></span> before, {html.escape(bef["date"])}, {html.escape(bef["label"])}: {was:.0f}% to {was_top:.0f}%.
+Each range is the score read at the lower and at the upper end of every measure's 95% interval{built(cur, bef)}.
+<b>{verdict(overall, top, was, was_top)}</b></p>
 <ul class="chips">{lead}<li class="chip live"><b>{live_n}</b> measured live</li></ul></div>
 <figure class="phero-radar">{radar(by_cat, prev=was_cat)}<figcaption>Each axis one category, 0 at the centre to 100 at the edge.</figcaption></figure>
 </div>
