@@ -412,7 +412,7 @@ def gear(g):
     for metal in ("copper", "gold", "iron", "titanium"):
         stage(g, (300, 40), .4)
         pieces = list(SETS[metal].values())
-        g.give(**{p: 1 for p in pieces}, **({f"{metal}_sword": 1} if metal != "gold" else {}))
+        g.give(**dict.fromkeys(pieces, 1), **({f"{metal}_sword": 1} if metal != "gold" else {}))
         for p in pieces:
             g.act("wear", item=p)
             g.sleep(500)
@@ -513,7 +513,7 @@ def crops(g):
 def dishes(g):
     from nexel_worlds.tiles import DISHES
     room(g, .4)
-    g.give(**{d: 1 for d in DISHES}, cooked_meat=2)
+    g.give(**dict.fromkeys(DISHES, 1), cooked_meat=2)
     print("dishes", list(DISHES), flush=True)
     g.press("i", 800)
     snap(g, "dishes")
