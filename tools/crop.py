@@ -1,4 +1,5 @@
 """Crop the raw game screenshots (shots/raw/) to the site's pictures (img/), whole pixels, never scaled."""
+import sys
 from pathlib import Path
 from PIL import Image
 
@@ -24,7 +25,18 @@ CROPS = {   # out name: (raw shot, box)
     "build-1": ("build_0.png", (306, 160, 774, 400)),
     "build-2": ("build_1.png", (306, 160, 774, 400)),
     "build-3": ("build_2.png", (306, 160, 774, 400)),
+    **{f"new-gear-{m}": (f"gear_{m}.png", (540, 280, 740, 440)) for m in ("copper", "gold", "iron", "titanium")},
+    "new-torch": ("torch.png", (320, 130, 960, 490)),
+    "new-beds": ("beds.png", (320, 150, 1100, 560)),
+    "new-furnace": ("furnace_lit.png", (320, 130, 1060, 490)),
+    "new-furnace-window": ("furnace.png", (310, 60, 970, 585)),
+    "new-chest": ("chest.png", (310, 100, 970, 550)),
+    "new-crops": ("crops.png", (320, 130, 960, 490)),
+    "new-dishes": ("dishes.png", (310, 80, 970, 650)),
 }
+ONLY = sys.argv[1:]   # (names to crop: the others' raw shots may not be there)
+if ONLY:
+    CROPS = {k: v for k, v in CROPS.items() if k in ONLY}
 # older looks, from the game repo's own showcase pictures (screenshots of the game, tools/pages/)
 OLD = Path.home() / "nexel" / "nexel-worlds" / "tools" / "pages"
 OLDCROPS = {
@@ -34,7 +46,7 @@ OLDCROPS = {
     "old-build": ("build_mode.jpg", (160, 90, 1120, 630)),
 }
 OUT.mkdir(exist_ok=True)
-for name, (src, box) in OLDCROPS.items():
+for name, (src, box) in ({} if ONLY else OLDCROPS).items():
     im = Image.open(OLD / src).convert("RGB").crop(box)
     if src.endswith(".jpg"):
         im.save(OUT / f"{name}.jpg", quality=90)
