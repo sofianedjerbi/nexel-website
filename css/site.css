@@ -63,7 +63,9 @@ code, kbd { font: inherit; }
 /* a picture from the game, at its own size; wider than the screen: its middle */
 .shot { margin: 0 0 9px; overflow: hidden; background: var(--ink);
   box-shadow: 0 0 0 var(--px) var(--ink); }
-.shot img, .shot video { display: block; width: auto; max-width: none; position: relative; left: 50%; transform: translateX(-50%); }
+.shot img { display: block; width: auto; max-width: none; position: relative; left: 50%; transform: translateX(-50%); }
+/* a clip is shown whole, as wide as the page: what happens at its sides is part of it */
+.shot video { display: block; width: 100%; height: auto; }
 .cap { color: var(--ink2); margin: 9px 0 27px; }
 
 /* the first screen */
@@ -117,6 +119,7 @@ kbd { display: inline-block; min-width: 33px; text-align: center; padding: 0 8px
   .hero h1 { font-size: 36px; line-height: 45px; }
   .posts a.post { grid-template-columns: 1fr; }
   .shot { height: 360px; }
+  .shot:has(video) { height: auto; }
   .strip .shot { height: auto; }
   .shot img { top: 50%; transform: translate(-50%, -50%); }
   .strip .shot img { top: 0; transform: translateX(-50%); }
