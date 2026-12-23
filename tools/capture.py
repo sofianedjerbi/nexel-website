@@ -244,12 +244,17 @@ def bridge(g):
 
 # Clips: the world's own picture (the canvas, no bar or hearts over it) recorded in the page, and with `sound` what the
 # game plays (its effects and its music), into one .webm: no other program needed. Written straight to img/.
-REC = """(sound) => { const s = document.getElementById('c').captureStream(30);
+# (the land is on #hd and the names on #c over it: both are laid on one canvas, each frame, and that one is recorded)
+REC = """(sound) => { const c = document.getElementById('c'), out = document.createElement('canvas'), o = out.getContext('2d');
+  out.width = innerWidth; out.height = innerHeight; o.imageSmoothingEnabled = false;
+  const lay = () => { for (const e of [document.getElementById('hd'), c]) if (e && e.style.display !== 'none') {
+    const r = e.getBoundingClientRect(); o.drawImage(e, r.x, r.y, r.width, r.height); } window.__lay = requestAnimationFrame(lay); };
+  lay(); const s = out.captureStream(30);
   if (sound && audio) { const d = audio.createMediaStreamDestination(); soundOut.connect(d); musicOut.connect(d); d.stream.getAudioTracks().forEach((t) => s.addTrack(t)); }
   const kind = sound ? 'video/webm;codecs=vp9,opus' : 'video/webm;codecs=vp9';
   window.__rec = new MediaRecorder(s, {mimeType: kind, videoBitsPerSecond: 5e6}); window.__chunks = [];
   __rec.ondataavailable = (e) => e.data.size && __chunks.push(e.data); __rec.start(250); return 1; }"""
-STOP = """() => new Promise((ok) => { __rec.onstop = () => { const r = new FileReader();
+STOP = """() => new Promise((ok) => { __rec.onstop = () => { cancelAnimationFrame(__lay); const r = new FileReader();
   r.onload = () => ok(r.result.split(',')[1]); r.readAsDataURL(new Blob(__chunks, {type: 'video/webm'})); }; __rec.stop(); })"""
 IMG = Path(__file__).resolve().parent.parent / "img"
 
@@ -347,8 +352,8 @@ def fall_clip(g):
 
 
 def nyxwing(g):
-    """The second boss: summoned, its entrance (32 beats, 12.3 s, landing on its song's drop), a fight, its death
-    (dev_hit after it has landed: untouchable while it comes down)."""
+    """The second boss: summoned, its entrance (32 beats, 12.3 s, landing on its song's drop) and its first move; then it is
+    put down (dev_hit after it has landed: untouchable while it comes down)."""
     stage(g, (300, 40), .4, r=14)
     g.face(0, -1)
     g.rest()
@@ -357,14 +362,12 @@ def nyxwing(g):
         r = g.rpc("dev_creatures", kind="nyxwing", dx=0, dy=-5)
         g.sleep(6000)
         snap(g, "nyxwing_entrance")
-        g.sleep(10000)
+        g.sleep(8500)
         snap(g, "nyxwing")
-        g.sleep(14000)
-        if r.get("spawned"):
-            g.rpc("dev_hit", id=r["spawned"], n=120)
-        g.sleep(6000)
-        snap(g, "nyxwing_death")
+        made.append(r["spawned"])
+    made = []
     clip(g, "nyxwing", play, sound=True)
+    g.rpc("dev_hit", creature=made[0], n=400)
 
 
 def sky(g):
@@ -376,9 +379,162 @@ def sky(g):
     snap(g, "sky_day")
 
 
+def fight(name, dy=0):
+    """A clip's play: it comes at you, strikes, you strike back until it falls."""
+    def play(g):
+        c = g.rpc("dev_creatures", kind=name, dx=5, dy=dy)["spawned"]
+        g.sleep(4200)
+        snap(g, name)
+        for _ in range(8):
+            g.js(f"(() => {{ act('attack', {{target: {c}}}); return 1; }})()")
+            g.sleep(700)
+            g.rpc("dev_needs", hp=20)
+        g.rpc("dev_hit", creature=c, n=400)
+        g.sleep(1800)
+    return play
+
+
+def walkers(g):
+    """The night walkers: the skeleton and the redknee, met and fought."""
+    for kind in ("skeleton", "redknee"):
+        stage(g, (300, 40), .86)
+        g.stamp(-1, 2, ["^"])                             # (a fire, to see by)
+        g.give(iron_sword=1)
+        g.hold_item("iron_sword")
+        g.face(1, 0)
+        g.rest()
+        clip(g, kind, fight(kind))
+
+
+def gear(g):
+    """You in each metal's armour, a sword of it in the paw: gear_<metal>."""
+    from nexel_worlds.wearables import SETS
+    for metal in ("copper", "gold", "iron", "titanium"):
+        stage(g, (300, 40), .4)
+        pieces = list(SETS[metal].values())
+        g.give(**dict.fromkeys(pieces, 1), **({f"{metal}_sword": 1} if metal != "gold" else {}))
+        for p in pieces:
+            g.act("wear", item=p)
+            g.sleep(500)
+        if metal != "gold":
+            g.hold_item(f"{metal}_sword")
+        g.face(0, 1)
+        g.rest()
+        snap(g, f"gear_{metal}")
+
+
+ROOM = ["WWWWWWW", "W.....W", "W.....W", "W.....W", "W.....W"]
+
+
+def room(g, phase, rows=ROOM):
+    """A room open to the south, you in the middle of it."""
+    stage(g, (300, 40), phase)
+    g.stamp(-3, -3, rows)
+    g.rest()
+
+
+def torch(g):
+    room(g, .92, ["WWWWWWW", "W{...{W", "W.....W", "W.....W", "W..|..W"])
+    g.sleep(2500)
+    snap(g, "torch")
+
+
+def beds(g):
+    room(g, .4, ["WWWWWWWWW", "W.......W", "W.......W", "W.......W", "W.......W", "W.......W"])
+    g.give(bed=4)
+    for d in ("N", "E", "S", "W"):
+        print("bed", d, g.act("place", dir=d, item="bed"), flush=True)
+        g.sleep(900)
+    g.rest()
+    snap(g, "beds")
+
+
+def furnace(g):
+    room(g, .86)
+    g.stamp(1, 0, ["8"])
+    g.give(copper_ore=6, iron_ore=4, coal=3)
+    g.press("0", 200)
+    g.face(1, 0)
+    for item, n in (("copper_ore", 6), ("coal", 2)):
+        print("store", g.act("store", dir="E", item=item, count=n), flush=True)
+        g.sleep(600)
+    g.sleep(1500)
+    snap(g, "furnace_lit")
+    g.face(1, 0)
+    g.press("e", 600)
+    g.sleep(2500)
+    snap(g, "furnace")
+    g.press("Escape", 400)
+
+
+def chest(g):
+    room(g, .4)
+    g.stamp(1, 0, ["C"])
+    g.give(wood=30, coal=9, iron_ore=7, carrot=5, wool=4, torch=6)
+    g.press("0", 200)
+    g.face(1, 0)
+    for item, n in (("wood", 20), ("coal", 4), ("carrot", 2), ("iron_ore", 7)):
+        print("store", g.act("store", dir="E", item=item, count=n), flush=True)
+        g.sleep(500)
+    g.press("e", 600)
+    g.sleep(800)
+    snap(g, "chest")
+    g.press("Escape", 400)
+
+
+def sheep(g):
+    stage(g, (300, 40), .4)
+    g.press("0", 200)
+    g.face(1, 0)
+    g.spawn("sheep", 1, 0, still=600)
+    g.spawn("sheep", 3, -2)
+    g.spawn("sheep", -3, 1)
+    g.face(1, 0)
+    g.rest()
+
+    def play(g):
+        g.sleep(1800)
+        g.press("e", 400)
+        g.sleep(1500)
+        snap(g, "sheep")
+        g.sleep(2500)
+    clip(g, "sheep", play)
+
+
+def crops(g):
+    """A field of every crop, ripe, by a fire."""
+    stage(g, (300, 40), .4)
+    g.stamp(-4, -4, ["wwwwwwwww", "wwwwwwwww", "wwwwwwwww"])
+    g.face(0, -1)
+    g.sleep(1500)
+    snap(g, "crops")
+
+
+def dishes(g):
+    from nexel_worlds.tiles import DISHES
+    room(g, .4)
+    g.give(**dict.fromkeys(DISHES, 1), cooked_meat=2)
+    print("dishes", list(DISHES), flush=True)
+    g.press("i", 800)
+    snap(g, "dishes")
+    g.press("Escape", 400)
+
+
+def glass(g):
+    room(g, .4)
+    g.stamp(-4, -7, ["wwwwwwwww", "wwwwwwwww"])
+    g.give(glass=10)
+    for d in ("N", "E", "W", "N", "E", "W"):
+        print("glass", d, g.act("place", dir=d, item="glass"), flush=True)
+        g.sleep(700)
+    snap(g, "glass")
+
+
 SHOTS = {"where": where, "explore": explore, "home": home, "village": village, "night": night, "water": water,
          "cave": cave, "build": build, "jump": jump, "bridge": bridge, "creatures": creatures, "bridge_clip": bridge_clip,
-         "fall_clip": fall_clip, "sky": sky, "nyxwing": nyxwing}
+         "fall_clip": fall_clip, "sky": sky, "nyxwing": nyxwing, "walkers": walkers,
+         "gear": gear, "torch": torch, "beds": beds, "furnace": furnace, "chest": chest, "sheep": sheep, "crops": crops,
+         "dishes": dishes, "glass": glass}
 
 if __name__ == "__main__":
     t0 = time.time()
