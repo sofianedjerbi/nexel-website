@@ -31,7 +31,7 @@ CATALOGUE = [
      "the walk up its stairs, or steps cut up when its tunnel is cut"),
     ("Home and base", "Builds a home it designed: walls, door, floor, a roof of mixed materials", MEASURED,
      ["build house from nothing"], ["home"], "live: its home standing (the judge's 5 of 6 or more, read from the game's "
-     "save at its level): in each trial of 2026-12-01, in none of 2026-11-30's"),
+     "save at its level); the house from an empty pack in the simulator is not compared (see below)"),
     ("Home and base", "Lights its home with torches; the campfire outside by the door", MEASURED,
      ["lit house from nothing"], [], "torch hung on the wall beside it (nexel-worlds#431)"),
     ("Home and base", "Sleeps in its bed, so it wakes there after dying", MEASURED, ["sleep in its bed"], [], ""),
@@ -91,6 +91,8 @@ CATALOGUE = [
      "the goals its planner set that ended done, of all it set; aims kept, gather then craft chained"),
     ("Purpose", "Feels progress: the next tier, a bigger house", MISSING, [], [], ""),
 ]
+NOT_COMPARED_NOTE = ("Not compared: a plain house, sleeping in it, using its chest. The game changed how beds are laid after "
+                     "4 December, and the old version does not know the new rule.")
 RELIABILITY = ["acts", "replies_whole"]   # (how well it plays at all, not what a player does: shown beside the score, not in it)
 POINTS = {MISSING: 0, PARTLY: 15, BUILT: 30}
 SCORE = """Each behaviour is at one level, and its percentage is computed from it and from its measures:
@@ -123,8 +125,14 @@ otherwise. 20 of 20 gives a lower end of 0.84, not 1: only more seeds and more t
 of its behaviours; the whole is the mean of the categories, each counted once.</p>"""
 
 
-def results():
-    return json.loads(DATA.read_text())
+def results(v=None):
+    """A version's simulator run (live.json's "sim": its own, on its game; the page's when none is named)."""
+    return json.loads((DATA.parent / v["sim"] if v and v.get("sim") else DATA).read_text())
+
+
+NOT_COMPARED = {"build house from nothing", "sleep in its bed", "store in its chest"}   # (left out of every table and total,
+#   both sides: the game changed how a bed is laid after 4 December, nexel-worlds#705, and 5a75c99 does not know the new
+#   rule, its bed refused; agent main lays it face N since #357. A 0 against a 20 there would sell a rule change as progress)
 
 
 GEN_28 = 18.0                 # the 2026-11-28 generation, as this page scored it then (its rows are in git: a314d4e)
@@ -189,11 +197,13 @@ def scores(r, ver=None, at="lo"):
     ver: the live version whose trials count (None: no live measure)."""
     rows = []
     for cat, name, lvl, names, lives, note in CATALOGUE:
+        if names and set(names) <= NOT_COMPARED and not lives:
+            continue                                     # (its only measure not compared: the behaviour is left out)
         ms = measured(r, names)
         ls = [pooled(ver, n) or (n, 0, 0, 0.0, 0.0, 0) for n in lives] if ver else []   # (needed and never shown: 0)
         rows.append((cat, name, lvl, ms, ls, note, score(lvl, ms, ls, at)))
     cats = list(dict.fromkeys(c for c, *_ in CATALOGUE))
-    by_cat = {c: sum(s[-1] for s in rows if s[0] == c) / sum(s[0] == c for s in rows) for c in cats}
+    by_cat = {c: sum(s[-1] for s in rows if s[0] == c) / sum(s[0] == c for s in rows) for c in cats if any(s[0] == c for s in rows)}
     return by_cat, sum(by_cat.values()) / len(by_cat), rows
 
 
@@ -201,7 +211,7 @@ def measured(r, names):
     """[(name, success, of, lo, hi, median)] for the scenarios that ran (the project or the skills controller)."""
     out = []
     for n in names:
-        c = r["results"].get(n)
+        c = r["results"].get(n) if n not in NOT_COMPARED else None
         if not c:
             continue
         s = c.get("project") or c.get("skills")
@@ -235,6 +245,32 @@ def verdict(lo, hi, was_lo, was_hi):
     if hi < was_lo:
         return "Behind the version before, beyond the noise."
     return "The same as the version before, within noise: the ranges overlap."
+
+
+def compared(level, lo, hi, was_lo, was_hi):
+    """A behaviour's two cells: now and before, each its range (the score at the lower and upper ends of its measures'
+    intervals), and a plain word when it was measured."""
+    word = "" if level != MEASURED else ("<b>better</b>" if lo > was_hi else "<b>worse</b>" if hi < was_lo else "same within noise")
+    cell = lambda a, b: f'{bar(a)}<small>{a:.0f}' + (f" to {b:.0f}" if round(b) != round(a) else "") + "</small>"
+    return f'<td>{cell(lo, hi)}</td><td>{cell(was_lo, was_hi)}' + (f"<br><small>{word}</small>" if word else "") + "</td>"
+
+
+def ended(v):
+    """The slots of a version ended for load and run again, said with their times."""
+    ts = [e["at"][-5:] for e in v.get("ended", []) if e["why"] == "load"]
+    return f'{v["version"]} {len(ts)} ({", ".join(ts)})' if ts else f'{v["version"]} none'
+
+
+def set_aside(v):
+    """A version's trials set aside, each with what it did (k of n a measure), so nothing is hidden."""
+    out = []
+    for t in v.get("set_aside", []):
+        m = t["measures"]
+        said = [f'{LIVE_NAME[n]} {m[n][0]} of {m[n][1]}' for n in ("asks_met", "answered") if n in m]
+        said += [f'its home {m["home"][0]} of the judge\'s {m["home"][1]} checks'] if "home" in m else []
+        said += [f'{LIVE_NAME["goals"]} {unscored(m)[0]} of {unscored(m)[1]}'] if "goals" in m else []
+        out.append(f'{t["run"]}: ' + ", ".join(said))
+    return "; ".join(out) or "none"
 
 
 def built(cur, bef):
@@ -302,12 +338,15 @@ def bar(p):
 
 
 def progress():
-    r, data = results(), live_data()
+    data = live_data()
     i = next(j for j, v in enumerate(data["versions"]) if v["version"] == data["current"])
     cur, bef = data["versions"][i], data["versions"][max(0, i - 1)]          # (before: the version just before it)
-    seen, top, was_top = scores(r, cur, "point")[1], scores(r, cur, "hi")[1], scores(r, bef, "hi")[1]                  # (the same, at the shares seen rather than their lower bounds)
+    r, rb = results(cur), results(bef)                    # (each its own simulator run, both on the same game)
+    seen, top, was_top = scores(r, cur, "point")[1], scores(r, cur, "hi")[1], scores(rb, bef, "hi")[1]                  # (the same, at the shares seen rather than their lower bounds)
     by_cat, overall, scored = scores(r, cur)              # (each category counts once: a list cut finer in one does not weigh more)
-    was_cat, was, _ = scores(r, bef)                      # (the same simulator run: only the live trials differ)
+    was_cat, was, was_rows = scores(rb, bef)
+    top_rows, was_top_rows = scores(r, cur, "hi")[2], scores(rb, bef, "hi")[2]
+    span = {s[1]: (s[-1], h[-1], w[-1], wh[-1]) for s, h, w, wh in zip(scored, top_rows, was_rows, was_top_rows, strict=True)}
     sim_only = scores(r)[1]
     cats = list(by_cat)
     flat = sum(s[-1] for s in scored) / len(scored)
@@ -321,7 +360,7 @@ def progress():
     sections = ""
     for c in cats:
         trs = ""
-        for _, name, lvl, ms, live, note, p in [s for s in scored if s[0] == c]:
+        for _, name, lvl, ms, live, note, _ in [s for s in scored if s[0] == c]:
             ev = "<br>".join([f'{html.escape(n)}: <b>{k} of {o}</b> <span class="ci">[{lo:.2f}, {hi:.2f}]</span>'
                               + (f' · {med:.0f} decisions' if med else "") for n, k, o, lo, hi, med in ms]
                              + [(f'live, {LIVE_NAME[n]}: <b>{k} of {o}</b> <span class="ci">[{lo:.2f}, {hi:.2f}]</span> · '
@@ -329,12 +368,14 @@ def progress():
                                 for n, k, o, lo, hi, t in live]) or (
                 "<small>being measured: counted as built till then</small>" if lvl == MEASURED else "—")
             trs += (f'<tr><td>{html.escape(name)}{f"<br><small>{html.escape(note)}</small>" if note else ""}</td>'
-                    f'<td><span class="tag l{lvl}">{LEVEL[lvl]}</span>{"<span class=tag-live>measured live</span>" if live else ""}</td><td>{ev}</td><td>{bar(p)}</td></tr>')
+                    f'<td><span class="tag l{lvl}">{LEVEL[lvl]}</span>{"<span class=tag-live>measured live</span>" if live else ""}</td><td>{ev}</td>'
+                    f'{compared(lvl, *span[name])}</tr>')
         sections += (f'<section class="panel paper" id="{c.lower().replace(" ", "-")}"><h2>{html.escape(c)}</h2>'
-                     f'<table class="pt"><tr><th>behaviour</th><th>level</th><th>measured</th><th>progress</th></tr>{trs}</table></section>')
+                     f'<table class="pt"><tr><th>behaviour</th><th>level</th><th>measured (now)</th><th>now</th><th>before</th></tr>{trs}</table>'
+                     + (f'<p class="small">{NOT_COMPARED_NOTE}</p>' if c == "Home and base" else "") + '</section>')
     seeds = r["seeds"]
     gens = "".join(f'<tr><td>{html.escape(v["date"])}</td><td>{html.escape(v["label"])} (agent <code>{html.escape(v["version"])}</code>, '
-                   f'{len(trials_of(v))} trial{"s" if len(trials_of(v)) > 1 else ""})</td><td>{bar(scores(r, v)[1])}</td></tr>'
+                   f'{len(trials_of(v))} trial{"s" if len(trials_of(v)) > 1 else ""})</td><td>{bar(scores(results(v), v)[1])}</td></tr>'
                    for v in data["versions"])
     names = RELIABILITY + list(dict.fromkeys(n for *_, lives, _ in CATALOGUE for n in lives))
     trials = "".join(f'<tr><td>{html.escape(LIVE_NAME[n])}</td>' + "".join(
@@ -374,14 +415,34 @@ Each range is the score read at the lower and at the upper end of every measure'
 {sections}
 {live_table}
 <section class="panel paper" id="method"><h2>What each percentage means</h2>{SCORE}
+<h3>This comparison (2026-12-23 to 24)</h3>
+<p><b>Now</b> is main of 23 December (<code>ff533fb</code>, the body r77). <b>Before</b> is the version of 4 December
+(<code>5a75c99</code>, the body r73), the oldest that can play today's game: the one this page compared before, of
+1 December (<code>0e3763a</code>), cannot, since the game's agent socket no longer answers <code>observe</code>
+(nexel-worlds#651); its player stops at its first look. Both were measured on the same game build
+(<code>fe663a73</code>), the same copy of the same world, the same planner (the 4B model) and the same scripted visitor:
+her placement fix (nexel-agent#232) is in both, and her script (her asks, her lines, Brute's fights) is the same; only
+how her socket stops differs (#305).</p>
+<p>The simulator: each version its own run on the held-out seeds 2000 to 2019, the same scenarios. 5a75c99 is judged on
+scenarios written after it: asking a still person for a thing, 6 and 16 tiles away (#259), run on its own code and body.
+Three scenarios are not compared, on either side: a plain house, sleeping in it, using its chest. Since 4 December the
+game lays a bed with no face turned away from who lays it, east or west over two tiles (nexel-worlds#705); 5a75c99 lays
+its bed from the tile east of it, and the game refuses it there, 45 times on each of the 20 seeds, so the house is never
+whole and the two scenarios built on it fail with it. Agent main lays every bed face north since #357. In the lit house,
+the torch stands on that east tile, so 5a75c99 lays its bed from the south and the game takes it (17 of 20 whole). A 0
+against a 20 there would sell a rule change as progress. The bed refusal never came in its live trials (none of its
+refused acts was one), so the live home is compared.</p>
+<p>Live: three trials of 30 minutes a version, before and now in turn through the night. The rule, set before the
+first trial and the same for both: a trial during which the machine's 1-minute load went over 8 (other work on the same
+machine) is run again, not counted. The first two trials started with the 5-minute load under 6; from 23:52 each
+started after a 6-minute pause with the 1-minute load under 4, and a trial was ended as soon as the load went over 8:
+{ended(cur)}; {ended(bef)}. One 5a75c99 trial ran whole before trials were ended as they ran, its load at up to 38: it is
+set aside by the same rule, chosen before its result was read, and its counts are given here ({set_aside(bef)}). One slot of ff533fb is apart: the machine went to sleep
+at 02:39 (on battery, at 1%) and woke at 09:41; that trial is not counted either.</p>
 <h3>Generations</h3>
-<p>Up to 2026-11-30 morning, as this page scored them then (a flat 20 for a behaviour seen live once). Since, by the
-rules above, each with the same simulator run ({html.escape(r.get("date", ""))}: the skills it measures did not change)
-and its own live trials. The generations before 2026-11-30 afternoon (the gear ladder of 2026-11-29, the morning of
-2026-11-30, r73 as shipped) are being benchmarked live the same way, on today's game; each version is to have two or
-three trials, and this page fills in as they end. A trial is what happened in it, harness included: in the first
-trial of 0e3763a the scripted visitor was put on a tree by a dev teleport, and the body spent its last ten minutes
-stepping into her tile (2,220 of its acts refused: nexel-agent #231); every version runs the same visitor.</p>
+<p>The rows before 2026-12-04 are history: measured on older builds of the game, with an older simulator run, they are
+not compared with today's two, better or worse. Up to 2026-11-30 morning they are given as this page scored them then
+(a flat 20 for a behaviour seen live once); since, by the rules above, with the simulator run of 2026-11-30.</p>
 <table class="pt"><tr><th>when</th><th>what it was</th><th>progress</th></tr>
 <tr><td>2026-11-28</td><td>gathering, crafting and the house built from nothing measured; no mine, no torch, no bed,
 chest or pile of its own</td><td>{bar(GEN_28)}</td></tr>
