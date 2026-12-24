@@ -203,6 +203,16 @@ kbd { display: inline-block; min-width: 33px; text-align: center; padding: 0 8px
   box-shadow: inset 0 0 0 var(--px) var(--ink); margin-right: 9px; }
 .pbar span { display: block; height: 100%; background: var(--green); box-shadow: inset 0 calc(-1 * var(--px)) 0 var(--green-dk); }
 .pnum { font-weight: bold; }
+@media (max-width: 600px) {           /* (a phone: no table wider than the screen) */
+  .pt { display: block; overflow-x: auto; }
+  .pt.rows, .pt.rows tbody, .pt.rows tr, .pt.rows td { display: block; width: auto; }
+  .pt.rows tr:first-child { display: none; }
+  .pt.rows tr { border-bottom: var(--px) solid var(--shade); padding: 6px 0; }
+  .pt.rows td { border: 0; padding: 3px 0; }
+  .pt.rows td[data-l]::before { content: attr(data-l) " "; color: var(--ink2); }
+  .pbar { width: 110px; }
+  .nav { gap: 12px; flex-wrap: wrap; }
+}
 .big { font-size: 21px; }
 .pt { width: 100%; border-collapse: collapse; margin: 9px 0; }
 .pt th { text-align: left; color: var(--ink2); border-bottom: var(--px) solid var(--ink); padding: 6px 9px; }
